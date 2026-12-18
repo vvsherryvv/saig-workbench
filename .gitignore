@@ -1,0 +1,8 @@
+local/
+__pycache__/
+*.pyc
+*.db*
+*.log
+.DS_Store
+screenshots/crowd.png
+screenshots/review.png

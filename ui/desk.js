@@ -1,0 +1,827 @@
+const $ = (id) => document.getElementById(id),
+  pad = (n) => String(n).padStart(2, "0"),
+  escapeText = (s) =>
+    String(s)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;");
+const names = [
+  "工作台总览",
+  "大客流预警",
+  "车辆穿行识别",
+  "晕倒跌倒识别",
+  "肢体冲突识别",
+  "异常聚集识别",
+  "刀具类物品",
+  "跨点位溯源",
+  "遮面与包裹",
+  "一句话查图",
+  "统一复核台",
+  "模拟演练",
+];
+const desc = [
+  "",
+  "区域计数 · 热力与趋势",
+  "分类计数 · 禁行区提示",
+  "姿态判断 · 持续计时",
+  "动作对照 · 前后抓拍",
+  "人数突增 · 围聚停留",
+  "手部定位 · 局部放大",
+  "外观检索 · 时间轨迹",
+  "时段开关 · 连续观察",
+  "中文检索 · 图片导出",
+  "事件地图 · 值班日报",
+];
+const pictures = [
+  "",
+  "samples/ai_rain.jpg",
+  "samples/ai_ebike_weaving_crowd.jpg",
+  "samples/fall_1_plaza_elderly.jpg",
+  "sample_data/plaza/06.png",
+  "sample_data/plaza/04.png",
+  "sample_data/wide/01.png",
+  "sample_data/a/01.png",
+  "sample_data/c/05.png",
+  "sample_data/a/02.png",
+  "static/1.png",
+];
+const paths = [
+  "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+  "M3 20v-3q0-5 6-5t6 5v3M9 4a3 3 0 1 0 .1 0M16 5a3 3 0 0 1 0 6M17 13q5 0 5 6",
+  "M3 17v-6l3-6h12l3 6v6H3M4 11h16M6 14h2m8 0h2M5 17v3m14-3v3",
+  "M2 12h5l3-8 4 16 3-8h5",
+  "M12 3 2 20h20zM12 9v4m0 3v.5",
+  "M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6M12 8a4 4 0 1 0 .1 0",
+  "M12 3 3 7v5q1 6 9 10 8-4 9-10V7zM8 12l3 3 5-6",
+  "M6 4a3 3 0 1 0 .1 0M18 14a3 3 0 1 0 .1 0M9 7h7q5 5 0 5H8q-6 5 0 5h7",
+  "M3 7l9-4 9 4v11l-9 4-9-4zM3 7l9 5 9-5M12 12v10",
+  "M10 3a7 7 0 1 0 .1 0M15 15l6 6",
+  "M8 4H4v17h16V4h-4M8 2h8v5H8zM8 13l3 3 5-5",
+];
+const cams = ["巴公房子", "街心广场", "江滩步道", "老街牌坊"],
+  icon = (i) => '<svg viewBox="0 0 24 24"><path d="' + paths[i] + '"/></svg>',
+  today = () => new Date().toLocaleDateString("sv-SE");
+let active = 0,
+  rows = [],
+  logs = [],
+  health = {},
+  selected,
+  filter = -1,
+  date = today(),
+  status = "",
+  timer;
+$("menu").innerHTML = names
+  .slice(0, 11)
+  .map(
+    (s, i) =>
+      (({ 1: "现场分析", 7: "图像检索与观察", 10: "值班管理" })[i]
+        ? "<label>" +
+          { 1: "现场分析", 7: "图像检索与观察", 10: "值班管理" }[i] +
+          "</label>"
+        : "") +
+      '<a id="link' +
+      i +
+      '" href="#' +
+      i +
+      '">' +
+      icon(i) +
+      s +
+      (i ? "<span>" + pad(i) + "</span>" : "") +
+      "</a>",
+  )
+  .join("");
+function msg(s) {
+  $("toast").textContent = s;
+  $("toast").hidden = false;
+  clearTimeout(timer);
+  timer = setTimeout(() => ($("toast").hidden = true), 3500);
+}
+function clock() {
+  $("clock").textContent =
+    today() + "　" + new Date().toLocaleTimeString("zh-CN", { hour12: false });
+}
+clock();
+setInterval(clock, 1000);
+function ready(i) {
+  return i === 10 || health[Math.min(i, 7)];
+}
+function updateHealth() {
+  let count = names.slice(1, 11).filter((_, i) => ready(i + 1)).length;
+  $("online").textContent = "● " + count + "/10 可用";
+  if ($("avail")) $("avail").textContent = count + " / 10";
+  for (let n = 1; n < 11; n++)
+    if ($("dot" + n)) $("dot" + n).className = ready(n) ? "" : "off";
+}
+async function probe() {
+  try {
+    health = await (await fetch("/health")).json();
+    updateHealth();
+  } catch {
+    $("online").textContent = "工作台连接中断";
+  }
+}
+setInterval(probe, 7000);
+function state(r) {
+  return logs.filter((l) => l.item === r.id).at(-1)?.action || "待复核";
+}
+async function sync(data) {
+  let res = await fetch(
+    "/records",
+    data
+      ? {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        }
+      : {},
+  );
+  if (!res.ok)
+    throw Error((await res.json()).error || "保存失败，请检查输入和服务状态");
+  ({ rows, logs } = await res.json());
+  $("pending").textContent = rows.filter((r) => state(r) === "待复核").length;
+}
+function entry(r) {
+  return (
+    '<button onclick="openItem(' +
+    r.id +
+    ')" class="entry ' +
+    (active === 10 && selected === r.id ? "active" : "") +
+    '"><img src="/image/' +
+    r.id +
+    '"><div><b>#' +
+    pad(r.n) +
+    " " +
+    names[r.n] +
+    "</b><small>" +
+    r.created +
+    " · " +
+    cams[r.cam] +
+    '</small></div><span class="' +
+    (state(r) === "待复核" ? "amber" : "green") +
+    '">' +
+    state(r) +
+    "</span></button>"
+  );
+}
+function openItem(id) {
+  selected = id;
+  if (active === 10) return review();
+  date = rows.find((r) => r.id === id).created.slice(0, 10);
+  filter = -1;
+  status = "";
+  if (active === 10) review();
+  else location.hash = 10;
+}
+function home() {
+  let day = rows.filter((r) => r.created.startsWith(today()));
+  $("board").innerHTML =
+    '<div class="bar"><h1>工作台总览</h1><small>江岸历史街区　/　本地离线运行</small></div><div class="stats">' +
+    [
+      ["可用模块", "—", 0, "#55d4ff"],
+      ["今日送交", day.length, 7, "#a7a1ff"],
+      ["全部待复核", $("pending").textContent, 4, "#ffbb64"],
+      [
+        "今日已复核",
+        day.filter((r) => state(r) !== "待复核").length,
+        10,
+        "#54dec1",
+      ],
+    ]
+      .map(
+        ([label, value, i, c]) =>
+          '<div class="metric"><i style="color:' +
+          c +
+          '">' +
+          icon(i) +
+          "</i><div><small>" +
+          label +
+          "</small><strong " +
+          (!i ? 'id="avail"' : "") +
+          ">" +
+          value +
+          "</strong></div></div>",
+      )
+      .join("") +
+    '</div><div class="bar"><h2>业务模块</h2><small>切换时保留已打开的画面</small></div><div class="cards">' +
+    names
+      .slice(1, 11)
+      .map((s, j) => {
+        let i = j + 1;
+        return (
+          '<a class="card" href="#' +
+          i +
+          '"><figure><img alt="" src="/m/' +
+          i +
+          "/" +
+          pictures[i] +
+          '"><span>#' +
+          pad(i) +
+          '</span><i id="dot' +
+          i +
+          '"></i></figure><section><h3>' +
+          s +
+          "<span>↗</span></h3><small>" +
+          desc[i] +
+          "</small></section></a>"
+        );
+      })
+      .join("") +
+    '</div><div class="panel"><div class="bar"><h2>最近送交</h2><a class="green" href="#10">查看全部 →</a></div>' +
+    (rows.length
+      ? rows.slice(0, 4).map(entry).join("")
+      : '<div class="empty">暂无送交记录。在任一分析模块点击「送交复核」，核对画面后即可加入队列。</div>') +
+    "</div>";
+  updateHealth();
+}
+function mount() {
+  const id = "m" + active;
+  if ($(id)) {
+    $(id).hidden = false;
+    return;
+  }
+  let f = document.createElement("iframe");
+  f.title = names[active];
+  f.id = id;
+  f.src =
+    "/m/" +
+    Math.min(active, 10) +
+    "/" +
+    (active >= 7 ? "?" + Math.min(active, 10) : "");
+  $("modules").append(f);
+}
+function route() {
+  if ($("pop").open) $("pop").close();
+  let n = Number(location.hash.slice(1));
+  active = Number.isInteger(n) && names[n] ? n : 0;
+  if (innerWidth <= 980) document.body.classList.remove("fold");
+  document
+    .querySelectorAll("nav a")
+    .forEach((a) =>
+      a.classList.toggle(
+        "active",
+        a.id === "link" + (active === 11 ? 10 : active),
+      ),
+    );
+  $("where").textContent =
+    (active ? "#" + pad(Math.min(10, active)) + " · " : "") + names[active];
+  $("share").hidden = active >= 10;
+  $("send").hidden = !active || active >= 10;
+  $("refresh").hidden = !active || active === 10;
+  $("board").hidden = active !== 0 && active !== 10;
+  document.querySelectorAll("iframe").forEach((f) => (f.hidden = true));
+  if (active === 0) home();
+  else if (active === 10) review();
+  else mount();
+  window.scrollTo(0, 0);
+}
+$("fold").onclick = () => document.body.classList.toggle("fold");
+$("refresh").onclick = () => {
+  if (confirm("重载将清空本模块尚未保存的操作，继续吗？")) {
+    $("m" + active).remove();
+    mount();
+  }
+};
+$("queue").onclick = () => {
+  date = "";
+  filter = -1;
+  status = "待复核";
+  if (active === 10) review();
+  else location.hash = 10;
+};
+function modal(title, html) {
+  $("pop").innerHTML =
+    '<div class="bar"><h2>' +
+    title +
+    "</h2><button onclick=\"this.closest('dialog').close()\">关闭</button></div>" +
+    html;
+  $("pop").showModal();
+}
+function options(i) {
+  return cams
+    .map(
+      (s, j) =>
+        '<option value="' +
+        j +
+        '" ' +
+        (i === j ? "selected" : "") +
+        ">C0" +
+        (j + 1) +
+        " · " +
+        s +
+        "</option>",
+    )
+    .join("");
+}
+$("send").onclick = () => {
+  let n = active,
+    d = $("m" + n).contentDocument;
+  let selector =
+    n <= 3
+      ? "#sceneCanvas"
+      : [
+          "#photo",
+          "#picture",
+          "#scene",
+          "#pictures img",
+          "#view img",
+          "#pictures img",
+        ][n - 4];
+  let media = [...d.querySelectorAll(selector)];
+  if (n === 7) media = media.filter((el) => el.dataset.role === "candidate");
+  let title =
+    d.querySelector("#alertTitle,#headline,#signal")?.textContent.trim() ||
+    (n === 9
+      ? "检索候选 · " + (d.getElementById("pictures")?.dataset.query || "")
+      : "外观相似候选");
+  if (
+    !media.length ||
+    !title ||
+    /正在|加载|未分析/.test(title) ||
+    d.querySelector(".loading-overlay.visible")
+  )
+    return msg("请先完成分析并等待画面显示");
+  let images = media.map((el) => {
+    let w = el.naturalWidth || el.width,
+      h = el.naturalHeight || el.height;
+    if (!w || !h) return "";
+    let c = document.createElement("canvas"),
+      ratio = Math.min(1, 1440 / w, 1080 / h);
+    c.width = w * ratio;
+    c.height = h * ratio;
+    c.getContext("2d").drawImage(el, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.9);
+  });
+  modal(
+    "送交复核 · " + names[n],
+    "<p>" +
+      escapeText(title) +
+      '</p><img class="photo" id="preview"><div class="row">' +
+      (images.length > 1
+        ? '<select id="choice">' +
+          images
+            .map(
+              (_, i) =>
+                '<option value="' + i + '">候选 ' + (i + 1) + "</option>",
+            )
+            .join("") +
+          "</select>"
+        : "") +
+      '<select id="cam"><option value="">选择所属点位</option>' +
+      options(-1) +
+      '</select><label>抓拍时间（可选）<input id="captured" type="datetime-local" step="1"></label></div><textarea id="extra" maxlength="100" placeholder="补充说明（样图演练请注明，不填写个人身份）"></textarea><div class="bar"><small>画面将保存到本机复核库</small><button id="commit" class="accent">确认送交</button></div>',
+  );
+  function pick() {
+    let i = +($("choice")?.value || 0);
+    $("preview").src = images[i];
+    $("captured").value = media[i].dataset.capture || "";
+    if (n === 7 || n === 9) {
+      let t = media[i].parentNode.textContent,
+        m = t.match(/C0([1-4])/);
+      if (m) $("cam").value = +m[1] - 1;
+    }
+  }
+  if ($("choice")) $("choice").onchange = pick;
+  pick();
+  $("commit").onclick = async () => {
+    if (!$("cam").value) return msgDialog("请先选择点位");
+    $("commit").disabled = true;
+    try {
+      await sync({
+        n,
+        cam: +$("cam").value,
+        captured: $("captured").value,
+        title: title + " " + $("extra").value.trim(),
+        image: $("preview").src,
+      });
+      $("pop").close();
+      msg("已加入统一复核台");
+      selected = rows[0].id;
+      date = today();
+      filter = -1;
+      status = "";
+    } catch (e) {
+      $("commit").disabled = false;
+      msgDialog(e.message);
+    }
+  };
+};
+function msgDialog(txt) {
+  alert(txt);
+}
+function map(list, r) {
+  return (
+    '<svg class="map" viewBox="0 0 540 254"><defs><pattern id="p" width="54" height="38" patternUnits="userSpaceOnUse"><rect width="49" height="33" rx="5" fill="#183451"/></pattern></defs><rect width="540" height="254" fill="url(#p)"/><path d="M530 0Q430 120 540 254" stroke="#10517a" stroke-width="66" fill="none"/><path d="M0 80L510 48M0 211L492 163M52 0L218 254M275 0L378 254" stroke="#3c5873" stroke-width="14" fill="none"/><text x="14" y="22" fill="#bad5ed" font-size="12">北 ↑　模拟街区</text>' +
+    [
+      [100, 70],
+      [300, 58],
+      [414, 169],
+      [176, 188],
+    ]
+      .map(
+        ([x, y], i) =>
+          '<g onclick="setCam(' +
+          i +
+          ')" transform="translate(' +
+          x +
+          " " +
+          y +
+          ')"><circle r="20" stroke="#bbebff" stroke-width="2" fill="' +
+          (r?.cam === i || filter === i ? "#ba5b17" : "#106db2") +
+          '"/><text text-anchor="middle" y="5" fill="white">0' +
+          (i + 1) +
+          '</text><rect x="-57" y="23" width="114" height="27" rx="7" fill="#081929"/><text text-anchor="middle" y="42" fill="white">' +
+          cams[i] +
+          " · " +
+          list.filter((x) => x.cam === i).length +
+          "</text></g>",
+      )
+      .join("") +
+    "</svg>"
+  );
+}
+function setCam(i) {
+  filter = filter === i ? -1 : i;
+  review();
+}
+function review() {
+  let day = rows.filter((r) => !date || r.created.startsWith(date)),
+    list = day.filter(
+      (r) =>
+        (filter < 0 || r.cam === filter) && (!status || state(r) === status),
+    ),
+    r = list.find((x) => x.id === selected) || list[0];
+  selected = r?.id;
+  $("board").innerHTML =
+    '<div class="bar"><h1>统一复核台</h1><div class="row"><a href="#11">模拟演练 ↗</a><button onclick="daily()">生成值班日报</button><button onclick="toggleScreen()">大屏</button></div></div><div class="split"><section class="panel"><div class="bar"><b>点位分布 · ' +
+    day.length +
+    ' 条</b><input id="day" type="date" value="' +
+    date +
+    '"></div>' +
+    dashboard(day) +
+    map(day, r) +
+    '<div class="bar"><select id="camFilter"><option value="-1">全部点位</option>' +
+    options(filter) +
+    '</select><select id="state"><option value="">全部状态</option>' +
+    ["待复核", "确认", "误报", "已处置"]
+      .map(
+        (s) =>
+          "<option " + (s === status ? "selected" : "") + ">" + s + "</option>",
+      )
+      .join("") +
+    '</select><button id="clear">重置</button></div><div class="list">' +
+    (list.map(entry).join("") ||
+      '<div class="empty">暂无符合条件的记录</div>') +
+    '</div></section><section class="panel">' +
+    (r
+      ? '<div class="bar"><h2>#' +
+        pad(r.n) +
+        " · " +
+        names[r.n] +
+        '</h2><b class="green">' +
+        state(r) +
+        "</b></div><small>" +
+        cams[r.cam] +
+        (r.captured ? "　抓拍 " + escapeText(r.captured) : "") +
+        "　送交于 " +
+        r.created +
+        "　编号 " +
+        r.id +
+        '</small><img class="photo" src="/image/' +
+        r.id +
+        '"><p>' +
+        escapeText(r.title) +
+        '</p><div class="bar"><a download="review-' +
+        r.id +
+        '.jpg" href="/image/' +
+        r.id +
+        '">下载画面</a><a href="#' +
+        r.n +
+        '">返回模块 ↗</a></div><input id="shift" maxlength="32" value="值班一席"><textarea id="note" maxlength="300" placeholder="填写复核依据或处置说明，不填写个人信息"></textarea><div class="row">' +
+        ["确认", "误报", "已处置"]
+          .filter(
+            (s) => s !== state(r) && (s !== "已处置" || state(r) === "确认"),
+          )
+          .map(
+            (s) =>
+              '<button class="accent" onclick="record(\'' +
+              s +
+              "')\">" +
+              s +
+              "</button>",
+          )
+          .join("") +
+        "</div>" +
+        logs
+          .filter((l) => l.item === r.id)
+          .reverse()
+          .map(
+            (l) =>
+              '<div class="record"><small>' +
+              l.at +
+              "　" +
+              escapeText(l.shift) +
+              "</small><br>" +
+              l.action +
+              " · " +
+              escapeText(l.note) +
+              "</div>",
+          )
+          .join("")
+      : '<div class="empty">从 #01–#09 送交画面后，在此核对并记录。<br>右上角可进入独立的模拟演练。</div>') +
+    "</section></div>";
+  $("day").onchange = (e) => {
+    date = e.target.value;
+    review();
+  };
+  $("camFilter").onchange = (e) => {
+    filter = +e.target.value;
+    review();
+  };
+  $("state").onchange = (e) => {
+    status = e.target.value;
+    review();
+  };
+  $("clear").onclick = () => {
+    date = "";
+    filter = -1;
+    status = "";
+    review();
+  };
+}
+async function record(action) {
+  let shift = $("shift").value.trim(),
+    note = $("note").value.trim();
+  if (!shift || !note) return msg("请填写席位和复核说明");
+  try {
+    await sync({
+      id: selected,
+      shift,
+      note,
+      action,
+      expected: state(rows.find((r) => r.id === selected)),
+    });
+    status = "";
+    review();
+    msg("记录已保存");
+  } catch (e) {
+    msg(e.message);
+  }
+}
+function daily() {
+  let dt = date || today(),
+    list = rows.filter((r) => r.created.startsWith(dt)),
+    ops = logs.filter((l) => l.at.startsWith(dt));
+  const atEnd = (r) =>
+    logs.filter((l) => l.item === r.id && l.at.slice(0, 10) <= dt).at(-1)
+      ?.action || "待复核";
+  let content =
+    dt +
+    "　江岸街区值班日报\n当日送交 " +
+    list.length +
+    " 条　人工记录 " +
+    ops.length +
+    " 条\n" +
+    ["待复核", "确认", "误报", "已处置"]
+      .map((s) => s + " " + list.filter((r) => atEnd(r) === s).length)
+      .join("　") +
+    "\n\n当日送交 · 截至当日状态\n" +
+    list
+      .map(
+        (r) =>
+          r.created.slice(11) +
+          "　编号 " +
+          r.id +
+          "　" +
+          names[r.n] +
+          "　" +
+          cams[r.cam] +
+          "　" +
+          atEnd(r) +
+          "　" +
+          (r.captured ? "抓拍 " + r.captured + "　" : "") +
+          r.title,
+      )
+      .join("\n") +
+    "\n\n当日操作\n" +
+    ops
+      .map(
+        (l) =>
+          l.at.slice(11) +
+          "　编号 " +
+          l.item +
+          "　" +
+          l.shift +
+          "　" +
+          l.action +
+          "　" +
+          l.note,
+      )
+      .join("\n");
+  modal(
+    "值班日报",
+    "<pre>" +
+      escapeText(content) +
+      '</pre><button id="export" class="accent">下载日报</button> <button id="xlsx">Excel</button> <button onclick="window.print()">打印 / 存为 PDF</button>',
+  );
+  $("xlsx").onclick = async () => {
+    const table = [
+      [dt, "值班日报", "送交数", list.length, "操作数", ops.length],
+      ["编号", "送交", "抓拍", "模块", "点位", "截至当日状态", "备注", "摘要"],
+      ...list.map((r) => [
+        r.id,
+        r.created,
+        r.captured || "",
+        names[r.n],
+        cams[r.cam],
+        atEnd(r),
+        "",
+        r.title,
+      ]),
+      [],
+      ["编号", "时间", "席位", "操作", "说明"],
+      ...ops.map((l) => [l.item, l.at, l.shift, l.action, l.note]),
+    ];
+    const res = await fetch("/excel", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(table),
+    });
+    if (!res.ok) return alert("导出失败");
+    let link = document.createElement("a");
+    link.href = URL.createObjectURL(await res.blob());
+    link.download = dt + "-值班日报.xlsx";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 3000);
+  };
+  $("export").onclick = () => {
+    let a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob(["\ufeff", content], { type: "text/plain" }),
+    );
+    a.download = dt + "-值班日报.txt";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+}
+window.onhashchange = route;
+window.onfocus = () => sync().catch(() => msg("请检查服务"));
+Promise.all([probe(), sync()])
+  .then(route)
+  .catch(() => msg("连接失败，请刷新页面"));
+let sharedFile, sharedUrl;
+function changeShared(file) {
+  if (sharedUrl) URL.revokeObjectURL(sharedUrl);
+  sharedFile = file;
+  sharedUrl = file ? URL.createObjectURL(file) : null;
+  $("share").textContent = file ? "共用图片 •" : "共用图片";
+  sharePanel();
+}
+function sharePanel() {
+  const n = active;
+  modal(
+    "共用图片 · 仅当前页面",
+    '<small>限合规静态图片。切换模块后再次打开此处，手动使用同一张图。刷新工作台即清空。</small><div class="row" style="margin:14px 0"><input id="pickOne" type="file" accept="image/jpeg,image/png,image/webp">' +
+      (sharedFile ? '<button id="forget">移除</button>' : "") +
+      "</div>" +
+      (sharedFile
+        ? '<img class="photo" src="' +
+          sharedUrl +
+          '">' +
+          (n === 0
+            ? "<p>关闭后选择左侧模块，再点「共用图片」使用。</p>"
+            : (n === 7 || n === 9
+                ? '<div class="row"><select id="whereCam">' +
+                  options(0) +
+                  '</select><input id="when" type="time" value="15:00"></div><small>' +
+                  (n === 7
+                    ? "作为参考图，使用当前检索模式。衣物模式请核对取样区，必要时手动框选。"
+                    : "加入当前图库，按已有条件重新检索。") +
+                  "</small>"
+                : "") +
+              '<div class="bar" style="margin-top:12px"><b>#' +
+              pad(n) +
+              " " +
+              names[n] +
+              '</b><button id="apply" class="accent">' +
+              (n === 9 ? "加入图库" : "使用这张图") +
+              "</button></div>")
+        : ""),
+  );
+  $("pickOne").onchange = (e) => {
+    let f = e.target.files[0];
+    if (!f) return;
+    if (
+      !["image/png", "image/jpeg", "image/webp"].includes(f.type) ||
+      f.size > 15 * 1024 * 1024
+    )
+      return alert("请选择 15 MB 以内的 PNG、JPG 或 WebP 图片");
+    changeShared(f);
+  };
+  if ($("forget")) $("forget").onclick = () => changeShared(null);
+  if ($("apply"))
+    $("apply").onclick = () => {
+      const d = $("m" + n)?.contentDocument;
+      const input = d?.querySelector(
+        [
+          "",
+          "#imageUpload",
+          "#mediaUpload",
+          "#mediaUpload",
+          "#upload",
+          "#files",
+          "#files",
+          'input[onchange^="custom"]',
+          'input[onchange^="load8"]',
+          'input[onchange^="addFiles"]',
+        ][n],
+      );
+      if (!input || d.querySelector(".loading-overlay.visible"))
+        return alert("请等待模块就绪后重试");
+      if (n === 9 || n === 7) {
+        if (!$("when").value) return alert("请填写时间");
+        d.getElementById(n === 7 ? "qc" : "camera").value = $("whereCam").value;
+        d.getElementById(n === 7 ? "qt" : "stamp").value = $("when").value;
+      }
+      let data = new DataTransfer();
+      data.items.add(sharedFile);
+      input.files = data.files;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      $("pop").close();
+    };
+}
+$("share").onclick = sharePanel;
+function toggleScreen() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else
+    document.documentElement
+      .requestFullscreen()
+      .catch(() => msg("浏览器暂不支持全屏"));
+}
+document.addEventListener("fullscreenchange", () =>
+  document.body.classList.toggle("fold", !!document.fullscreenElement),
+);
+function dashboard(group) {
+  const count = (s) => group.filter((r) => state(r) === s).length;
+  const reviewed = group.length - count("待复核");
+  const durations = group
+    .map((r) => {
+      let l = logs.find((l) => l.item === r.id);
+      return l
+        ? (Date.parse(l.at.replace(" ", "T")) -
+            Date.parse(r.created.replace(" ", "T"))) /
+            1000
+        : null;
+    })
+    .filter((d) => d !== null);
+  const hours = Array(24).fill(0),
+    types = Array(9).fill(0);
+  group.forEach((r) => {
+    hours[Number(r.created.slice(11, 13))]++;
+    types[r.n - 1]++;
+  });
+  return (
+    '<div class="row"><small>待复核 ' +
+    count("待复核") +
+    "　已处置 " +
+    count("已处置") +
+    "　复核中误报占比 " +
+    (reviewed ? ((100 * count("误报")) / reviewed).toFixed(1) + "%" : "—") +
+    "　平均首次复核 " +
+    (durations.length
+      ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length) +
+        " 秒"
+      : "—") +
+    '</small></div><div class="hours">' +
+    hours
+      .map(
+        (v, i) =>
+          '<span title="' +
+          i +
+          " 时 · " +
+          v +
+          ' 条" style="height:' +
+          Math.max(3, (100 * v) / Math.max(...hours, 1)) +
+          '%"></span>',
+      )
+      .join("") +
+    '</div><div class="bar"><small>00 时</small><small>按送交小时统计</small><small>23 时</small></div><details><summary>九类提示占比</summary>' +
+    types
+      .map(
+        (v, i) =>
+          '<div class="bar"><small>' +
+          names[i + 1] +
+          '</small><progress value="' +
+          v +
+          '" max="' +
+          (group.length || 1) +
+          '"></progress>' +
+          v +
+          " 条 · " +
+          ((100 * v) / (group.length || 1)).toFixed(1) +
+          "%</div>",
+      )
+      .join("") +
+    "</details>"
+  );
+}
