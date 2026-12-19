@@ -11,6 +11,8 @@
 
 ![工作台首页](screenshots/home.png)
 
+![街区多视角实时监控视频墙](screenshots/camera_wall.png)
+
 ---
 
 ## 一、公安端侧多视角业务场景建模
@@ -18,7 +20,8 @@
 详细建模见 [docs/01-scene-and-edge-constraints.md](docs/01-scene-and-edge-constraints.md) 与声明式点位配置 [configs/cameras.yaml](configs/cameras.yaml)：
 
 - **端侧强约束**：警务内网物理断网、零云端接口、多路并发单图 ≤ 1 秒、无独立 GPU 工控机与边缘计算盒均可运行；
-- **4 类真实监控视角**：高空斜俯拍路口（`C01`，俯角 ~40°，目标面积常 <1%）、中高空广场全景（`C02`）、中低位平视通道（`C03`）、出入口卡口俯视（`C04`）；
+- **4 路公开监控多视角视频流（实时预览 + 自动抽帧直灌 #01–#09）**：内置「📹 多视角监控墙」与各模块顶部点位监控联动条，采用 **CUHK Mall（学术公开固定高空监控）** 与 **Intel IoT DevKit（Apache-2.0 公开监控视频）** 模拟 4 路街区点位（`C01`–`C04`），支持单帧抓拍与高频连续抽帧（`0.5s/1s`）；公安内网部署时只需在 [configs/cameras.yaml](configs/cameras.yaml) 填入 `stream_url: rtsp://...` 即可零代码切入真实内网摄像机；
+- **开箱交付体检（`make doctor`）**：一键校验 Python、ffmpeg、4 路视频源、10 个本地离线权重、配置基线与 10/10 模块健康状态；
 - **不可逾越的合规红线**：零人脸识别、零车牌识别、零身份库比对、所有 AI 输出仅作「辅助提醒」，经由 SQLite 事务状态机由值班民警人工复核留痕。
 
 ```mermaid

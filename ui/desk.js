@@ -20,6 +20,7 @@ const names = [
   "统一复核台",
   "模拟演练",
   "工程评测与监控",
+  "多视角监控墙",
 ];
 const desc = [
   "",
@@ -61,6 +62,7 @@ const paths = [
   "M8 4H4v17h16V4h-4M8 2h8v5H8zM8 13l3 3 5-5",
   "",
   "M4 19h16M6 16V9m6 7V5m6 11v-4",
+  "M3 7a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM16 10l5-3v10l-5-3",
 ];
 const cams = ["巴公房子", "街心广场", "江滩步道", "老街牌坊"],
   icon = (i) => '<svg viewBox="0 0 24 24"><path d="' + paths[i] + '"/></svg>',
@@ -74,7 +76,7 @@ let active = 0,
   date = today(),
   status = "",
   timer;
-$("menu").innerHTML = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]
+$("menu").innerHTML = [0, 13, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]
   .map(
     (i) =>
       (({ 1: "现场分析", 7: "图像检索与观察", 10: "值班管理", 12: "端侧工程化" })[i]
@@ -89,7 +91,7 @@ $("menu").innerHTML = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]
       '">' +
       icon(i) +
       names[i] +
-      (i && i <= 10 ? "<span>" + pad(i) + "</span>" : i === 12 ? "<span>QA</span>" : "") +
+      (i && i <= 10 ? "<span>" + pad(i) + "</span>" : i === 12 ? "<span>QA</span>" : i === 13 ? "<span>LIVE</span>" : "") +
       "</a>",
   )
   .join("");
@@ -183,7 +185,7 @@ function home() {
     '<span><b>1</b>点下面任意功能卡片进入</span>' +
     '<span><b>2</b>点演示图或上传照片，自动出结果</span>' +
     '<span><b>3</b>点顶部「送交复核」，汇总到复核台出日报</span>' +
-    '</div><div class="row"><a class="btn-link accent" href="#1">🚀 从 #01 开始试用</a><a class="btn-link" href="#12">📊 选型评测与端侧监控</a><a class="btn-link" href="#11">🎮 模拟演练（9条案例）</a></div></div>' +
+    '</div><div class="row"><a class="btn-link accent" href="#13">📹 打开 4 路实时监控墙</a><a class="btn-link" href="#12">📊 选型评测与端侧监控</a><a class="btn-link" href="#11">🎮 模拟演练（9条案例）</a></div></div>' +
     '<div class="stats">' +
     [
       ["可用模块", "—", 0, "#55d4ff"],
@@ -273,14 +275,19 @@ function route() {
     );
   $("where").textContent =
     (active && active <= 11 ? "#" + pad(Math.min(10, active)) + " · " : "") + names[active];
+  const isModule = active >= 1 && active <= 9;
   $("share").hidden = active >= 10;
-  $("send").hidden = !active || active >= 10;
-  $("refresh").hidden = !active || active === 10 || active === 12;
-  $("board").hidden = active !== 0 && active !== 10 && active !== 12;
+  $("send").hidden = !isModule;
+  $("refresh").hidden = !isModule && active !== 11;
+  $("camDock").hidden = !isModule;
+  document.body.classList.toggle("has-dock", isModule);
+  $("board").hidden = active !== 0 && active !== 10 && active !== 12 && active !== 13;
   document.querySelectorAll("iframe").forEach((f) => (f.hidden = true));
+  if (isModule) syncDockForModule(active);
   if (active === 0) home();
   else if (active === 10) review();
   else if (active === 12) engineering();
+  else if (active === 13) cameraWall();
   else mount();
   window.scrollTo(0, 0);
 }
@@ -907,3 +914,181 @@ async function engineering() {
     $("board").innerHTML = '<div class="panel"><div class="empty">读取工程评测数据失败：' + escapeText(e.message) + "</div></div>";
   }
 }
+let cameraList = [];
+async function loadCameras() {
+  try {
+    const res = await fetch("/api/cameras");
+    cameraList = (await res.json()).cameras || [];
+    if ($("dockCam") && cameraList.length) {
+      $("dockCam").innerHTML = cameraList
+        .map((c) => '<option value="' + c.id + '">' + escapeText(c.id + " · " + c.name + "（" + (c.dataset_source || "公开监控") + "）") + "</option>")
+        .join("");
+      updateDockVideo();
+    }
+  } catch {}
+}
+function updateDockVideo() {
+  const cam = cameraList.find((c) => c.id === $("dockCam")?.value) || cameraList[0];
+  if (!cam) return;
+  if ($("dockVideo") && $("dockVideo").getAttribute("src") !== cam.video_url) {
+    $("dockVideo").src = cam.video_url || "";
+    $("dockVideo").play?.().catch(() => {});
+  }
+  if ($("dockMeta"))
+    $("dockMeta").textContent = (cam.viewpoint_label || "") + " · " + (cam.dataset_license || "");
+}
+function syncDockForModule(n) {
+  if (!cameraList.length) loadCameras();
+  const defaultCam = { 1: "C01", 2: "C02", 3: "C03", 4: "C02", 5: "C01", 6: "C03", 7: "C03", 8: "C03", 9: "C02" }[n] || "C01";
+  if ($("dockCam") && cameraList.some((c) => c.id === defaultCam) && !$("dockCam").dataset.userPicked) {
+    $("dockCam").value = defaultCam;
+  }
+  if ($("dockRate")) {
+    $("dockRate").value = n === 2 ? "6|2" : n === 5 || n === 8 || n === 9 ? "4|1" : "1|1";
+  }
+  updateDockVideo();
+}
+if ($("dockCam")) {
+  $("dockCam").onchange = () => {
+    $("dockCam").dataset.userPicked = "1";
+    updateDockVideo();
+  };
+}
+async function dataUrlToFile(dataUrl, filename) {
+  const blob = await (await fetch(dataUrl)).blob();
+  return new File([blob], filename, { type: "image/jpeg" });
+}
+async function injectFramesToModule(n, camId, count, fps, startSec) {
+  const frameEl = $("m" + n);
+  const d = frameEl?.contentDocument;
+  const input = d?.querySelector(
+    [
+      "",
+      "#imageUpload",
+      "#mediaUpload",
+      "#mediaUpload",
+      "#upload",
+      "#files",
+      "#files",
+      'input[onchange^="custom"]',
+      'input[onchange^="load8"]',
+      'input[onchange^="addFiles"]',
+    ][n],
+  );
+  if (!input) return msg("模块正在加载，请 2 秒后重试");
+  if (d.querySelector(".loading-overlay.visible")) return msg("当前模块正在分析中，请稍候");
+  const btnEl = $("dockFeed");
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.textContent = "⏳ 正在抽帧分析…";
+  }
+  try {
+    let files = [];
+    const intervalS = Number((1 / fps).toFixed(2));
+    if (count === 1 && $("dockVideo") && $("dockVideo").readyState >= 2 && $("dockCam").value === camId) {
+      const v = $("dockVideo");
+      const cv = document.createElement("canvas");
+      cv.width = v.videoWidth || 640;
+      cv.height = v.videoHeight || 480;
+      cv.getContext("2d").drawImage(v, 0, 0, cv.width, cv.height);
+      files = [await dataUrlToFile(cv.toDataURL("image/jpeg", 0.92), camId + "_live.jpg")];
+    } else {
+      const res = await fetch("/api/cameras/" + encodeURIComponent(camId) + "/extract?fps=" + fps + "&count=" + count + "&start=" + (startSec || 0));
+      const j = await res.json();
+      if (!res.ok) throw Error(j.error || "抽帧失败");
+      files = await Promise.all(j.frames.map((f) => dataUrlToFile(f.data_url, f.name)));
+    }
+    const camIdx = Math.max(0, Number(camId.slice(1)) - 1);
+    if (n === 2 && count > 1 && d.getElementById("deltaT")) {
+      d.getElementById("deltaT").value = String(intervalS);
+      d.getElementById("deltaT").dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    if (n === 5 && count > 1 && d.getElementById("interval")) {
+      d.getElementById("interval").value = String(Math.max(1, Math.round(intervalS)));
+    }
+    if (n === 7) {
+      if (d.getElementById("qc")) d.getElementById("qc").value = String(camIdx);
+      files = files.slice(0, 1);
+    }
+    if (n === 8 && count > 1 && d.getElementById("gap")) {
+      d.getElementById("gap").value = String(Math.max(1, Math.round(intervalS)));
+    }
+    if (n === 9 && d.getElementById("camera")) {
+      d.getElementById("camera").value = String(camIdx);
+    }
+    const dt = new DataTransfer();
+    files.forEach((f) => dt.items.add(f));
+    input.files = dt.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    msg("已从 " + camId + " 抽取 " + files.length + " 帧公开监控画面并送入 #" + pad(n));
+  } catch (e) {
+    msg("抽帧失败：" + e.message);
+  } finally {
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.textContent = "🎬 抽帧送入当前模块";
+    }
+  }
+}
+if ($("dockFeed")) {
+  $("dockFeed").onclick = () => {
+    const [cnt, fps] = ($("dockRate").value || "1|1").split("|").map(Number);
+    const startSec = Math.floor(($("dockVideo")?.currentTime || 0) % 12);
+    injectFramesToModule(active, $("dockCam").value || "C01", cnt, fps, startSec);
+  };
+}
+function sendWallCamTo(camId, modNum, count, fps) {
+  if ($("dockCam")) {
+    $("dockCam").value = camId;
+    $("dockCam").dataset.userPicked = "1";
+  }
+  location.hash = modNum;
+  const tryInject = (tries = 0) => {
+    const f = $("m" + modNum);
+    if (f?.contentDocument?.readyState === "complete" && f.contentDocument.querySelector("input[type=file]")) {
+      setTimeout(() => injectFramesToModule(modNum, camId, count, fps, 1), 600);
+    } else if (tries < 25) {
+      setTimeout(() => tryInject(tries + 1), 300);
+    }
+  };
+  setTimeout(() => tryInject(0), 250);
+}
+async function cameraWall() {
+  if (!cameraList.length) await loadCameras();
+  $("board").innerHTML =
+    '<div class="bar"><div><h1>街区多视角实时监控视频墙（4 路公开监控流）</h1><small>全部视频源自公开学术/开源监控数据集（零未授权监控）；内网部署仅需在 configs/cameras.yaml 填入 RTSP 地址即可开箱接入</small></div>' +
+    '<div class="row"><button onclick="toggleAllWall(true)">▶ 全部播放</button><button onclick="toggleAllWall(false)">⏸ 全部暂停</button><a class="btn-link" href="#12">📊 查看端侧并发指标</a></div></div>' +
+    '<div class="wall-grid">' +
+    cameraList
+      .map(
+        (c) =>
+          '<article class="cam-card"><div class="cam-stage"><video src="' +
+          escapeText(c.video_url || "") +
+          '" muted loop playsinline autoplay></video>' +
+          '<div class="cam-hud-tl">' +
+          escapeText(c.id + " · " + c.name) +
+          '</div><div class="cam-hud-tr">● LIVE · ' +
+          escapeText(c.resolution || "768x432") +
+          '</div><div class="cam-hud-bl">' +
+          escapeText((c.viewpoint_label || "") + " ｜ " + (c.dataset_source || "")) +
+          '</div></div><div class="cam-foot"><div class="bar" style="margin:0"><small>许可：' +
+          escapeText(c.dataset_license || "公开研究集") +
+          ' · 推荐检测器 <b>' +
+          escapeText(c.recommended_detector || "yolo26m") +
+          '</b></small></div><div class="cam-actions">' +
+          '<button class="accent" onclick="sendWallCamTo(\'' + c.id + '\',1,4,1)">#01 大客流(4帧)</button>' +
+          '<button onclick="sendWallCamTo(\'' + c.id + '\',2,6,2)">#02 车辆测速(6帧)</button>' +
+          '<button onclick="sendWallCamTo(\'' + c.id + '\',3,1,1)">#03 跌倒</button>' +
+          '<button onclick="sendWallCamTo(\'' + c.id + '\',5,4,1)">#05 聚集(4帧)</button>' +
+          '<button onclick="sendWallCamTo(\'' + c.id + '\',6,1,1)">#06 刀具</button>' +
+          '<button onclick="sendWallCamTo(\'' + c.id + '\',8,4,1)">#08 停留(4帧)</button>' +
+          '<button onclick="sendWallCamTo(\'' + c.id + '\',9,4,1)">#09 查图入库</button>' +
+          "</div></div></article>",
+      )
+      .join("") +
+    "</div>";
+}
+function toggleAllWall(play) {
+  document.querySelectorAll(".wall-grid video").forEach((v) => (play ? v.play().catch(() => {}) : v.pause()));
+}
+loadCameras();

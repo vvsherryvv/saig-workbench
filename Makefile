@@ -1,4 +1,4 @@
-.PHONY: up health telemetry test lint eval eval-quick download-assets report clean
+.PHONY: up health telemetry doctor prepare-videos test lint eval eval-quick download-assets report clean
 
 PYTHON ?= python3
 EVAL_PYTHON ?= ../crowd-risk-guard/.venv/bin/python
@@ -11,6 +11,12 @@ health:
 
 telemetry:
 	curl -s http://127.0.0.1:8000/api/telemetry | $(PYTHON) -m json.tool
+
+doctor:
+	$(PYTHON) scripts/preflight.py
+
+prepare-videos:
+	$(PYTHON) eval/prepare_camera_videos.py
 
 test:
 	$(PYTHON) test_review.py

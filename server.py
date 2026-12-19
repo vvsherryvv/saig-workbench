@@ -1,8 +1,8 @@
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from http.client import HTTPConnection
 from pathlib import Path
-from urllib.parse import urlsplit
-import subprocess, os, sqlite3, json, re, threading, datetime, base64, time, mimetypes, platform, collections
+from urllib.parse import urlsplit, parse_qs
+import subprocess, os, sqlite3, json, re, threading, datetime, base64, time, mimetypes, platform, collections, shutil, tempfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -55,11 +55,53 @@ def _parse_cameras_yaml():
         elif cur and ":" in s and not s.endswith(":"):
             k, v = s.split(":", 1)
             k, v = k.strip(), v.strip().strip('"').strip("'")
-            if k in ("name", "viewpoint", "viewpoint_label", "mount_height_m", "resolution", "sample_fps", "recommended_detector", "crowd_model", "pose_model", "enabled_modules"):
+            if k in ("name", "viewpoint", "viewpoint_label", "mount_height_m", "resolution", "sample_fps", "recommended_detector", "crowd_model", "pose_model", "enabled_modules", "video_file", "stream_url", "dataset_source", "dataset_license"):
                 cur[k] = v
     if cur:
         cams.append(cur)
+    for c in cams:
+        vf = c.get("video_file", "")
+        if vf and (HERE / "media/cameras" / vf).is_file():
+            c["video_url"] = f"/media/cameras/{vf}"
+            c["source_kind"] = "rtsp" if c.get("stream_url") else "public_mp4"
     return cams
+
+
+def _extract_camera_frames(cam_id: str, fps: float = 1.0, count: int = 4, start: float = 0.0):
+    cams = {c["id"]: c for c in _parse_cameras_yaml()}
+    cam = cams.get(cam_id.upper())
+    if not cam:
+        return None, "未知点位编号"
+    src = cam.get("stream_url") or str(HERE / "media/cameras" / cam.get("video_file", ""))
+    if not cam.get("stream_url") and not Path(src).is_file():
+        return None, "监控视频未就绪，请先运行 python3 eval/prepare_camera_videos.py"
+    ffmpeg = shutil.which("ffmpeg") or next((p for p in ("/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/usr/bin/ffmpeg") if Path(p).is_file()), None)
+    if not ffmpeg:
+        return None, "本机未找到 ffmpeg，无法后端抽帧"
+    fps = max(0.2, min(4.0, float(fps)))
+    count = max(1, min(10, int(count)))
+    start = max(0.0, min(18.0, float(start)))
+    with tempfile.TemporaryDirectory() as tmp:
+        out_pat = str(Path(tmp) / "f_%03d.jpg")
+        cmd = [ffmpeg, "-y"]
+        if not cam.get("stream_url"):
+            cmd += ["-ss", f"{start:.2f}"]
+        else:
+            cmd += ["-rtsp_transport", "tcp"]
+        cmd += ["-i", src, "-vf", f"fps={fps}", "-frames:v", str(count), "-q:v", "3", out_pat]
+        subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=25)
+        base_dt = datetime.datetime.now()
+        interval_s = round(1.0 / fps, 3)
+        frames = []
+        for idx, p in enumerate(sorted(Path(tmp).glob("f_*.jpg"))):
+            b64 = base64.b64encode(p.read_bytes()).decode()
+            ts = (base_dt + datetime.timedelta(seconds=idx * interval_s)).isoformat(timespec="seconds")
+            frames.append({
+                "name": f"{cam['id']}_{idx + 1:02d}.jpg",
+                "timestamp": ts,
+                "data_url": f"data:image/jpeg;base64,{b64}",
+            })
+        return {"camera": cam, "fps": fps, "interval_s": interval_s, "frames": frames}, None
 
 
 def _port_rss_mb():
@@ -233,6 +275,44 @@ class Handler(BaseHTTPRequestHandler):
         data = self.rfile.read(length) if self.command == "POST" else None
         if p == "/health":
             return self.send(states.copy())
+        if p == "/api/cameras":
+            return self.send({"cameras": _parse_cameras_yaml()})
+        m_ext = re.fullmatch(r"/api/cameras/(C0[1-4])/extract", p, re.I)
+        if m_ext:
+            qs = parse_qs(urlsplit(self.path).query)
+            fps = float(qs.get("fps", ["1"])[0])
+            count = int(qs.get("count", ["4"])[0])
+            start = float(qs.get("start", ["0"])[0])
+            res, err = _extract_camera_frames(m_ext.group(1), fps=fps, count=count, start=start)
+            return self.send(res) if res else self.send({"error": err}, code=404)
+        m_vid = re.fullmatch(r"/media/cameras/([a-z0-9_]+\.mp4)", p)
+        if m_vid:
+            vp = HERE / "media/cameras" / m_vid.group(1)
+            if not vp.is_file():
+                return self.send({"error": "视频不存在"}, code=404)
+            size = vp.stat().st_size
+            rng = self.headers.get("Range")
+            if rng and rng.startswith("bytes="):
+                a, b = (rng[6:].split("-", 1) + [""])[:2]
+                start_b = int(a) if a else 0
+                end_b = min(size - 1, int(b)) if b else size - 1
+                chunk = vp.read_bytes()[start_b : end_b + 1]
+                self.send_response(206)
+                self.send_header("Content-Type", "video/mp4")
+                self.send_header("Accept-Ranges", "bytes")
+                self.send_header("Content-Range", f"bytes {start_b}-{end_b}/{size}")
+                self.send_header("Content-Length", str(len(chunk)))
+                self.end_headers()
+                self.wfile.write(chunk)
+                return
+            data_b = vp.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "video/mp4")
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(size))
+            self.end_headers()
+            self.wfile.write(data_b)
+            return
         if p == "/api/telemetry":
             return self.send(_telemetry_payload())
         if p == "/api/benchmarks":

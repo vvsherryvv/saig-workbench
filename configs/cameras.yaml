@@ -1,5 +1,6 @@
 # 江岸历史街区多视角监控点位声明式拓扑配置
-# 网关启动时加载并暴露于 GET /api/telemetry，避免点位与业务参数硬编码
+# 网关启动时加载并暴露于 GET /api/cameras 与 GET /api/telemetry
+# 公安内网部署时，将 video_file 替换为 stream_url: rtsp://... 即可零代码接入真实内网摄像机
 site:
   name: 武汉市江岸区历史街区（巴公房子 · 黎黄陂路片区）
   deployment_mode: edge_offline
@@ -14,10 +15,14 @@ cameras:
   - id: C01
     name: 巴公房子南广场
     viewpoint: high_angle_oblique
-    viewpoint_label: 高空斜俯拍路口（俯角 ~40°）
+    viewpoint_label: 高空固定俯拍通道（俯角 ~40°）
     mount_height_m: 6.5
-    resolution: 1920x1080
+    resolution: 640x480
     sample_fps: 2
+    video_file: c01_crowd_mall.mp4
+    dataset_source: CUHK Mall Dataset
+    dataset_license: Academic Public Surveillance Dataset (CUHK)
+    # stream_url: rtsp://user:pass@10.0.1.101:554/stream1
     enabled_modules: ["#01", "#02", "#05", "#07", "#09"]
     recommended_detector: yolo26m
     crowd_model: dm_shb
@@ -29,11 +34,15 @@ cameras:
   - id: C02
     name: 街心广场（黎黄陂路中段）
     viewpoint: wide_plaza_panoramic
-    viewpoint_label: 中高空广场全景（俯角 ~35°）
+    viewpoint_label: 街区人车混行固定机位（俯角 ~35°）
     mount_height_m: 5.5
-    resolution: 1920x1080
+    resolution: 768x432
     sample_fps: 2
-    enabled_modules: ["#01", "#03", "#04", "#05", "#06", "#07", "#09"]
+    video_file: c02_mixed_traffic.mp4
+    dataset_source: Intel IoT DevKit (person-bicycle-car)
+    dataset_license: Apache-2.0 / OpenVINO Sample Videos
+    # stream_url: rtsp://user:pass@10.0.1.102:554/stream1
+    enabled_modules: ["#01", "#02", "#03", "#04", "#05", "#06", "#07", "#09"]
     recommended_detector: yolo26m
     pose_model: yolo26m_pose
     alert_thresholds:
@@ -44,11 +53,15 @@ cameras:
   - id: C03
     name: 江滩步道入口
     viewpoint: street_level_corridor
-    viewpoint_label: 中低位平视通道（俯角 ~18°）
+    viewpoint_label: 斜俯拍行人通道机位（俯角 ~25°）
     mount_height_m: 3.8
-    resolution: 1920x1080
+    resolution: 768x432
     sample_fps: 2
-    enabled_modules: ["#02", "#03", "#07", "#08", "#09"]
+    video_file: c03_corridor_people.mp4
+    dataset_source: Intel IoT DevKit (people-detection)
+    dataset_license: Apache-2.0 / OpenVINO Sample Videos
+    # stream_url: rtsp://user:pass@10.0.1.103:554/stream1
+    enabled_modules: ["#01", "#03", "#05", "#07", "#08", "#09"]
     recommended_detector: yolo26s
     pose_model: yolo26m_pose
     duty_window_08: "14:00-17:00"
@@ -59,10 +72,14 @@ cameras:
   - id: C04
     name: 老街牌坊出入口
     viewpoint: gate_chokepoint
-    viewpoint_label: 出入口卡口俯视（俯角 ~30°）
+    viewpoint_label: 出入口车流卡口俯视（俯角 ~30°）
     mount_height_m: 4.5
-    resolution: 1920x1080
+    resolution: 768x432
     sample_fps: 2
+    video_file: c04_intersection_traffic.mp4
+    dataset_source: Intel IoT DevKit (car-detection)
+    dataset_license: Apache-2.0 / OpenVINO Sample Videos
+    # stream_url: rtsp://user:pass@10.0.1.104:554/stream1
     enabled_modules: ["#01", "#02", "#06", "#07", "#09"]
     recommended_detector: yolo26m
     crowd_model: dm_qnrf

@@ -40,6 +40,23 @@
         ><button id="refresh" hidden title="重新加载当前模块">重载</button
         ><button id="queue" title="查看所有待人工复核的提示">复核台 <em id="pending">0</em></button>
       </header>
+      <section id="camDock" class="cam-dock" hidden>
+        <div class="dock-left">
+          <video id="dockVideo" muted loop playsinline autoplay></video>
+          <span class="live-dot">● 公开监控流</span>
+          <select id="dockCam" aria-label="选择监控点位"></select>
+          <small id="dockMeta"></small>
+        </div>
+        <div class="dock-right">
+          <select id="dockRate" aria-label="抽帧模式">
+            <option value="1|1">📸 单帧抓拍（当前画面）</option>
+            <option value="4|1">🎬 连续抽帧 4 张（1秒/帧）</option>
+            <option value="6|2">🎬 高频抽帧 6 张（0.5秒/帧 · 适合测速）</option>
+          </select>
+          <button id="dockFeed" class="accent">🎬 抽帧送入当前模块</button>
+          <a class="btn-link" href="#13">📺 4路视频墙</a>
+        </div>
+      </section>
       <main id="board"></main>
       <div id="modules"></div>
     </div>

@@ -668,6 +668,131 @@ summary {
 .eng-wrap {
   overflow-x: auto;
 }
+.cam-dock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 7px 2.1%;
+  background: linear-gradient(90deg, #0b1c34, #112542);
+  border-bottom: 1px solid #294c78;
+}
+.dock-left,
+.dock-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+#dockCam {
+  max-width: 290px;
+  padding: 5px 9px;
+  font-size: 12.5px;
+}
+#dockRate {
+  padding: 5px 9px;
+  font-size: 12.5px;
+}
+#dockMeta {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+#dockVideo {
+  width: 64px;
+  height: 36px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: #040914;
+  border: 1px solid #3c6ea3;
+  flex-shrink: 0;
+}
+.live-dot {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #5fdec3;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+body.has-dock iframe {
+  height: calc(100dvh - 114px);
+}
+.wall-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+@media (max-width: 960px) {
+  .wall-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.cam-card {
+  background: #112139;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  overflow: hidden;
+}
+.cam-stage {
+  position: relative;
+  background: #040a14;
+  aspect-ratio: 16 / 9;
+}
+.cam-stage video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.cam-hud-tl,
+.cam-hud-tr,
+.cam-hud-bl {
+  position: absolute;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: rgba(5, 13, 27, 0.82);
+  border: 1px solid rgba(97, 214, 255, 0.28);
+  font-size: 12px;
+  font-weight: 600;
+}
+.cam-hud-tl {
+  top: 10px;
+  left: 10px;
+  color: #e6f4ff;
+}
+.cam-hud-tr {
+  top: 10px;
+  right: 10px;
+  color: #5fdec3;
+}
+.cam-hud-bl {
+  bottom: 10px;
+  left: 10px;
+  color: #a9c5e6;
+  font-weight: 400;
+}
+.cam-foot {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cam-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cam-actions button {
+  padding: 5px 10px;
+  font-size: 12px;
+}
 @media print {
   body > *:not(dialog),
   dialog button {
