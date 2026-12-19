@@ -539,6 +539,135 @@ summary {
   cursor: pointer;
   color: #79d9ff;
 }
+.guide-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 11px 16px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #102a49, #112139);
+  border: 1px solid #2b4f7c;
+}
+.guide-steps {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+}
+.guide-steps span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.guide-steps b {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #087bd6;
+  color: #fff;
+  font-size: 12px;
+}
+.btn-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 8px;
+  border: 1px solid #315071;
+  background: #152944;
+  font-weight: 600;
+}
+.btn-link:hover {
+  background: #1b3857;
+  border-color: #50bdfa;
+}
+.btn-link.accent {
+  background: #087bd6;
+  border-color: #1094ed;
+  color: #fff;
+}
+.starter {
+  padding: 28px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.starter h3 {
+  font-size: 18px;
+}
+.starter ol {
+  margin: 0;
+  padding-left: 20px;
+  color: #c8daf0;
+  line-height: 1.9;
+}
+.quick-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.quick-notes button {
+  padding: 5px 10px;
+  font-size: 12px;
+  background: #0b1b30;
+  border-color: #2b4a70;
+  color: #bfe0ff;
+}
+.eng-grid {
+  display: grid;
+  gap: 14px;
+}
+.eng-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.eng-table th,
+.eng-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid #1e3552;
+}
+.eng-table th {
+  color: #8cb4dc;
+  font-weight: 600;
+  background: #0c1a2e;
+}
+.eng-table tr.hi {
+  background: rgba(16, 134, 232, 0.16);
+}
+.eng-table tr.hi td:first-child {
+  color: #63d8ff;
+  font-weight: 700;
+}
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: #143252;
+  color: #8ad8ff;
+}
+.badge.ok {
+  background: rgba(16, 185, 129, 0.18);
+  color: #5fdec3;
+}
+.badge.warn {
+  background: rgba(245, 158, 11, 0.2);
+  color: #ffc16b;
+}
+.eng-wrap {
+  overflow-x: auto;
+}
 @media print {
   body > *:not(dialog),
   dialog button {

@@ -1,0 +1,19 @@
+[project]
+name = "jiangan-edge-vision-workbench"
+version = "2.0.0"
+description = "江岸历史街区公安端侧多视角视觉分析与人工复核统一工程平台"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E401", "E501", "E701", "E702"]
+
+[tool.pytest.ini_options]
+testpaths = ["."]
+python_files = ["test_*.py"]

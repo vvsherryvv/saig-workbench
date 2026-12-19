@@ -2,10 +2,11 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from http.client import HTTPConnection
 from pathlib import Path
 from urllib.parse import urlsplit
-import subprocess, os, sqlite3, json, re, threading, datetime, base64, time, mimetypes
+import subprocess, os, sqlite3, json, re, threading, datetime, base64, time, mimetypes, platform, collections
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+STARTED_AT = time.time()
 dirs = [
     "crowd-risk-guard",
     "traffic-intrusion-guard",
@@ -17,6 +18,140 @@ dirs = [
 ]
 local = Path(os.environ.get("JA_STORAGE", HERE / "local"))
 local.mkdir(exist_ok=True)
+tel_lock = threading.Lock()
+telemetry = {
+    i: {"requests": 0, "errors": 0, "latencies": collections.deque(maxlen=60)}
+    for i in range(1, 8)
+}
+
+
+def _host_info():
+    cpu = platform.processor() or platform.machine()
+    ram_gb = 0.0
+    try:
+        cpu = subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"], text=True, timeout=1).strip()
+        ram_gb = round(int(subprocess.check_output(["sysctl", "-n", "hw.memsize"], text=True, timeout=1).strip()) / (1024**3), 1)
+    except Exception:
+        pass
+    return {"cpu": cpu, "ram_gb": ram_gb, "python": platform.python_version(), "os": platform.system()}
+
+
+HOST_INFO = _host_info()
+
+
+def _parse_cameras_yaml():
+    path = HERE / "configs/cameras.yaml"
+    if not path.is_file():
+        return []
+    cams, cur = [], None
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        s = raw.strip()
+        if not s or s.startswith("#"):
+            continue
+        if s.startswith("- id:"):
+            if cur:
+                cams.append(cur)
+            cur = {"id": s.split(":", 1)[1].strip()}
+        elif cur and ":" in s and not s.endswith(":"):
+            k, v = s.split(":", 1)
+            k, v = k.strip(), v.strip().strip('"').strip("'")
+            if k in ("name", "viewpoint", "viewpoint_label", "mount_height_m", "resolution", "sample_fps", "recommended_detector", "crowd_model", "pose_model", "enabled_modules"):
+                cur[k] = v
+    if cur:
+        cams.append(cur)
+    return cams
+
+
+def _port_rss_mb():
+    """Read live RSS memory (MB) per listening service port using standard macOS/Linux tools."""
+    ports = [8000] + [8010 + 10 * i for i in range(7)]
+    out = {}
+    try:
+        lsof = subprocess.check_output(
+            ["lsof", "-nP", "-iTCP:" + ",".join(map(str, ports)), "-sTCP:LISTEN", "-Fn", "-Fp"],
+            text=True,
+            timeout=2,
+            stderr=subprocess.DEVNULL,
+        )
+        pid_by_port, cur_pid = {}, None
+        for line in lsof.splitlines():
+            if line.startswith("p"):
+                cur_pid = line[1:]
+            elif line.startswith("n") and cur_pid and ":" in line:
+                m = re.search(r":(\d+)$", line)
+                if m:
+                    pid_by_port[int(m.group(1))] = cur_pid
+        if pid_by_port:
+            ps = subprocess.check_output(
+                ["ps", "-o", "pid=,rss=", "-p", ",".join(set(pid_by_port.values()))],
+                text=True,
+                timeout=2,
+            )
+            rss_by_pid = {}
+            for line in ps.splitlines():
+                parts = line.split()
+                if len(parts) == 2 and parts[1].isdigit():
+                    rss_by_pid[parts[0]] = round(int(parts[1]) / 1024.0, 1)
+            for port, pid in pid_by_port.items():
+                if pid in rss_by_pid:
+                    out[port] = rss_by_pid[pid]
+    except Exception:
+        pass
+    return out
+
+
+def _record_telemetry(service_idx: int, method: str, target: str, status: int, ms: float):
+    is_api = target.startswith("/api/") or target in ("/search", "/observe")
+    with tel_lock:
+        t = telemetry[service_idx]
+        t["requests"] += 1
+        if status >= 400:
+            t["errors"] += 1
+        if is_api:
+            t["latencies"].append(round(ms, 1))
+    if is_api:
+        try:
+            with (local / "gateway.jsonl").open("a", encoding="utf-8") as f:
+                f.write(json.dumps({"ts": now(), "svc": dirs[service_idx - 1], "method": method, "path": target.split("?")[0], "status": status, "ms": round(ms, 1)}, ensure_ascii=False) + "\n")
+        except OSError:
+            pass
+
+
+def _telemetry_payload():
+    rss = _port_rss_mb()
+    modules = []
+    with tel_lock:
+        for i, name in enumerate(dirs, 1):
+            port = 8000 + i * 10
+            t = telemetry[i]
+            lats = sorted(t["latencies"])
+            p50 = lats[len(lats) // 2] if lats else None
+            p95 = lats[min(len(lats) - 1, int(len(lats) * 0.95))] if lats else None
+            modules.append({
+                "service_id": i,
+                "name": name,
+                "port": port,
+                "online": bool(states.get(i)),
+                "rss_mb": rss.get(port),
+                "requests": t["requests"],
+                "errors": t["errors"],
+                "p50_ms": p50,
+                "p95_ms": p95,
+            })
+    total_rss = round(sum(v for v in rss.values()), 1)
+    return {
+        "host": {**HOST_INFO, "uptime_sec": int(time.time() - STARTED_AT), "gateway_rss_mb": rss.get(8000)},
+        "total_rss_mb": total_rss,
+        "modules": modules,
+        "cameras": _parse_cameras_yaml(),
+        "compliance": {
+            "offline_only": True,
+            "face_recognition": False,
+            "plate_recognition": False,
+            "auto_enforcement": False,
+            "human_review_required": True,
+        },
+    }
 
 
 def db():
@@ -98,6 +233,11 @@ class Handler(BaseHTTPRequestHandler):
         data = self.rfile.read(length) if self.command == "POST" else None
         if p == "/health":
             return self.send(states.copy())
+        if p == "/api/telemetry":
+            return self.send(_telemetry_payload())
+        if p == "/api/benchmarks":
+            bp = HERE / "eval/reports/benchmark_summary.json"
+            return self.send(bp.read_bytes(), "application/json; charset=utf-8") if bp.is_file() else self.send({"error": "尚未生成评测报告，请运行 make eval"}, code=404)
         if p == "/excel" and data:
             from excel import spreadsheet
 
@@ -225,7 +365,9 @@ class Handler(BaseHTTPRequestHandler):
         else:
             return self.send({}, code=404)
         n = int((m or ref)[1])
+        svc_idx = min(n, 7)
         c = conn(n)
+        t0 = time.perf_counter()
         try:
             c.request(
                 self.command,
@@ -242,11 +384,19 @@ class Handler(BaseHTTPRequestHandler):
             mime = r.getheader("Content-Type", "application/octet-stream")
             if "text/html" in mime and target.split("?")[0] == "/":
                 style = (
-                    "<style>header .brand,header .compliance-strip{display:none!important} .topbar{position:static!important;justify-content:flex-end!important;padding:8px 18px!important}"
-                    + ("header,#top{display:none!important}" if n >= 7 else "")
+                    "<style>header .brand,header .compliance-strip,.guide-box{display:none!important}"
+                    " .quick-hint{display:flex!important}"
+                    " .topbar{position:static!important;justify-content:space-between!important;padding:8px 18px!important;gap:10px!important}"
+                    " .guide-strip{margin-top:8px!important} .guide-strip:empty{display:none!important} .layout{padding-top:10px!important}"
+                    + (
+                        " header,#top .bar{display:none!important} main{padding-top:10px!important} .steps{margin:0 0 12px!important;padding:8px 14px!important}"
+                        if n >= 7
+                        else ""
+                    )
                     + "</style>"
                 )
                 content = content.replace(b"</title>", b"</title>" + style.encode())
+            _record_telemetry(svc_idx, self.command, target, r.status, (time.perf_counter() - t0) * 1000.0)
             self.send(content, mime, r.status)
         finally:
             c.close()
@@ -257,6 +407,12 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, KeyError, IndexError, TypeError):
             self.send({}, code=400)
         except OSError:
+            if self.command == "GET" and re.fullmatch(r"/m/(?:10|[1-9])/", urlsplit(self.path).path):
+                page = """<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="3">
+                <body style="background:#091526;color:#c7e8ff;font:17px system-ui;text-align:center;padding:15vh">
+                <h2>正在连接本地服务</h2>模型启动可能需要一些时间，每 3 秒自动重试。
+                <p>如长时间未连接，请检查模块启动日志。</p></body>"""
+                return self.send(page.encode(), "text/html; charset=utf-8", 503)
             self.send({"error": "服务未就绪"}, code=503)
 
     do_POST = do_GET

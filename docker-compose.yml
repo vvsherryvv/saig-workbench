@@ -1,0 +1,69 @@
+# 公安内网端侧离线多服务编排示例（Air-Gapped Edge Deployment）
+# 所有推理服务运行于隔离内网网段，禁止出网，仅网关绑定本机回环 127.0.0.1:8000
+
+networks:
+  edge_airgapped:
+    driver: bridge
+    internal: true   # 物理断绝外网出站，确保现场图像 100% 留存内网
+
+services:
+  workbench-gateway:
+    image: python:3.12-slim
+    container_name: jiangan-workbench
+    working_dir: /app/workbench
+    command: ["python3", "server.py"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./:/app/workbench
+    environment:
+      - JA_STORAGE=/app/workbench/local
+      - PYTHONUNBUFFERED=1
+    networks:
+      - edge_airgapped
+    mem_limit: 512m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  crowd-risk-01:
+    build: ../crowd-risk-guard
+    container_name: jiangan-01-crowd
+    environment:
+      - ULTRALYTICS_OFFLINE=1
+      - PORT=8010
+    volumes:
+      - ../crowd-risk-guard/models:/app/models:ro
+    networks:
+      - edge_airgapped
+    mem_limit: 3g
+    restart: unless-stopped
+
+  traffic-guard-02:
+    build: ../traffic-intrusion-guard
+    container_name: jiangan-02-traffic
+    environment:
+      - ULTRALYTICS_OFFLINE=1
+      - PORT=8020
+    volumes:
+      - ../traffic-intrusion-guard/models:/app/models:ro
+    networks:
+      - edge_airgapped
+    mem_limit: 3g
+    restart: unless-stopped
+
+  fall-guard-03:
+    build: ../fall-detection-guard
+    container_name: jiangan-03-fall
+    environment:
+      - ULTRALYTICS_OFFLINE=1
+      - PORT=8030
+    volumes:
+      - ../fall-detection-guard/models:/app/models:ro
+    networks:
+      - edge_airgapped
+    mem_limit: 2g
+    restart: unless-stopped

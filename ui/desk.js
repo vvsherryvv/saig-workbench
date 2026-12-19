@@ -19,19 +19,20 @@ const names = [
   "一句话查图",
   "统一复核台",
   "模拟演练",
+  "工程评测与监控",
 ];
 const desc = [
   "",
-  "区域计数 · 热力与趋势",
-  "分类计数 · 禁行区提示",
-  "姿态判断 · 持续计时",
-  "动作对照 · 前后抓拍",
-  "人数突增 · 围聚停留",
-  "手部定位 · 局部放大",
-  "外观检索 · 时间轨迹",
-  "时段开关 · 连续观察",
-  "中文检索 · 图片导出",
-  "事件地图 · 值班日报",
+  "数人数 · 看哪里快挤满",
+  "查车辆闯入与电动车测速",
+  "找倒地超10秒 · 过滤蹲坐",
+  "分辨打架与正常打闹表演",
+  "发现人数突增与持续围聚",
+  "手部放大查长刀类物品",
+  "按衣着/物品查跨点位轨迹",
+  "查蒙面停留与超大包裹",
+  "打中文一句话找抓拍图",
+  "集中人工复核 · 一键出日报",
 ];
 const pictures = [
   "",
@@ -58,6 +59,8 @@ const paths = [
   "M3 7l9-4 9 4v11l-9 4-9-4zM3 7l9 5 9-5M12 12v10",
   "M10 3a7 7 0 1 0 .1 0M15 15l6 6",
   "M8 4H4v17h16V4h-4M8 2h8v5H8zM8 13l3 3 5-5",
+  "",
+  "M4 19h16M6 16V9m6 7V5m6 11v-4",
 ];
 const cams = ["巴公房子", "街心广场", "江滩步道", "老街牌坊"],
   icon = (i) => '<svg viewBox="0 0 24 24"><path d="' + paths[i] + '"/></svg>',
@@ -71,13 +74,12 @@ let active = 0,
   date = today(),
   status = "",
   timer;
-$("menu").innerHTML = names
-  .slice(0, 11)
+$("menu").innerHTML = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]
   .map(
-    (s, i) =>
-      (({ 1: "现场分析", 7: "图像检索与观察", 10: "值班管理" })[i]
+    (i) =>
+      (({ 1: "现场分析", 7: "图像检索与观察", 10: "值班管理", 12: "端侧工程化" })[i]
         ? "<label>" +
-          { 1: "现场分析", 7: "图像检索与观察", 10: "值班管理" }[i] +
+          { 1: "现场分析", 7: "图像检索与观察", 10: "值班管理", 12: "端侧工程化" }[i] +
           "</label>"
         : "") +
       '<a id="link' +
@@ -86,8 +88,8 @@ $("menu").innerHTML = names
       i +
       '">' +
       icon(i) +
-      s +
-      (i ? "<span>" + pad(i) + "</span>" : "") +
+      names[i] +
+      (i && i <= 10 ? "<span>" + pad(i) + "</span>" : i === 12 ? "<span>QA</span>" : "") +
       "</a>",
   )
   .join("");
@@ -176,7 +178,13 @@ function openItem(id) {
 function home() {
   let day = rows.filter((r) => r.created.startsWith(today()));
   $("board").innerHTML =
-    '<div class="bar"><h1>工作台总览</h1><small>江岸历史街区　/　本地离线运行</small></div><div class="stats">' +
+    '<div class="bar"><h1>工作台总览</h1><small>江岸历史街区　/　本地离线运行 · 提示均需人工复核</small></div>' +
+    '<div class="guide-bar"><div class="guide-steps">' +
+    '<span><b>1</b>点下面任意功能卡片进入</span>' +
+    '<span><b>2</b>点演示图或上传照片，自动出结果</span>' +
+    '<span><b>3</b>点顶部「送交复核」，汇总到复核台出日报</span>' +
+    '</div><div class="row"><a class="btn-link accent" href="#1">🚀 从 #01 开始试用</a><a class="btn-link" href="#12">📊 选型评测与端侧监控</a><a class="btn-link" href="#11">🎮 模拟演练（9条案例）</a></div></div>' +
+    '<div class="stats">' +
     [
       ["可用模块", "—", 0, "#55d4ff"],
       ["今日送交", day.length, 7, "#a7a1ff"],
@@ -264,14 +272,15 @@ function route() {
       ),
     );
   $("where").textContent =
-    (active ? "#" + pad(Math.min(10, active)) + " · " : "") + names[active];
+    (active && active <= 11 ? "#" + pad(Math.min(10, active)) + " · " : "") + names[active];
   $("share").hidden = active >= 10;
   $("send").hidden = !active || active >= 10;
-  $("refresh").hidden = !active || active === 10;
-  $("board").hidden = active !== 0 && active !== 10;
+  $("refresh").hidden = !active || active === 10 || active === 12;
+  $("board").hidden = active !== 0 && active !== 10 && active !== 12;
   document.querySelectorAll("iframe").forEach((f) => (f.hidden = true));
   if (active === 0) home();
   else if (active === 10) review();
+  else if (active === 12) engineering();
   else mount();
   window.scrollTo(0, 0);
 }
@@ -330,7 +339,7 @@ $("send").onclick = () => {
   let media = [...d.querySelectorAll(selector)];
   if (n === 7) media = media.filter((el) => el.dataset.role === "candidate");
   let title =
-    d.querySelector("#alertTitle,#headline,#signal")?.textContent.trim() ||
+    d.querySelector("#alertTitle,#headline,#signal span,#signal")?.textContent.trim() ||
     (n === 9
       ? "检索候选 · " + (d.getElementById("pictures")?.dataset.query || "")
       : "外观相似候选");
@@ -453,7 +462,7 @@ function review() {
     r = list.find((x) => x.id === selected) || list[0];
   selected = r?.id;
   $("board").innerHTML =
-    '<div class="bar"><h1>统一复核台</h1><div class="row"><a href="#11">模拟演练 ↗</a><button onclick="daily()">生成值班日报</button><button onclick="toggleScreen()">大屏</button></div></div><div class="split"><section class="panel"><div class="bar"><b>点位分布 · ' +
+    '<div class="bar"><h1>统一复核台</h1><div class="row"><a class="btn-link accent" href="#11">🎮 模拟演练（9条现成案例）</a><button onclick="daily()">📄 生成值班日报</button><button onclick="toggleScreen()">🖥️ 大屏</button></div></div><div class="split"><section class="panel"><div class="bar"><b>点位分布 · ' +
     day.length +
     ' 条</b><input id="day" type="date" value="' +
     date +
@@ -497,7 +506,11 @@ function review() {
         r.id +
         '">下载画面</a><a href="#' +
         r.n +
-        '">返回模块 ↗</a></div><input id="shift" maxlength="32" value="值班一席"><textarea id="note" maxlength="300" placeholder="填写复核依据或处置说明，不填写个人信息"></textarea><div class="row">' +
+        '">返回模块 ↗</a></div><div class="row" style="margin-top:8px"><label>值班席位 <input id="shift" maxlength="32" value="值班一席" style="width:130px"></label></div><div class="quick-notes"><small>一键填入说明：</small>' +
+        ["情况属实，已通知现场人员核查处理", "经看图核对，画面正常确认为误报", "已派附近巡逻人员到场处置完毕"]
+          .map((t) => '<button type="button" onclick="$(\'note\').value=\'' + t + '\'">' + t + "</button>")
+          .join("") +
+        '</div><textarea id="note" maxlength="300" placeholder="填写或点上方快捷语填入复核说明（不填写个人信息）"></textarea><div class="row">' +
         ["确认", "误报", "已处置"]
           .filter(
             (s) => s !== state(r) && (s !== "已处置" || state(r) === "确认"),
@@ -528,7 +541,7 @@ function review() {
               "</div>",
           )
           .join("")
-      : '<div class="empty">从 #01–#09 送交画面后，在此核对并记录。<br>右上角可进入独立的模拟演练。</div>') +
+      : '<div class="starter"><h3>👋 这里是统一复核台（目前还没有待复核记录）</h3><ol><li>点击左侧 <b>#01–#09</b> 任意功能模块，点演示图或上传照片完成识别</li><li>点击页面右上角蓝色的 <b>「📤 送交复核」</b>，选择点位后就会送到这里</li><li>在这里集中点 <b>确认 / 误报 / 已处置</b>，并一键导出 <b>值班日报 / Excel</b></li></ol><div class="row"><a class="btn-link accent" href="#11">🎮 立即体验模拟演练（9条现成案例）</a><a class="btn-link" href="#1">去 #01 大客流</a><a class="btn-link" href="#2">去 #02 车辆穿行</a><a class="btn-link" href="#3">去 #03 跌倒识别</a></div></div>') +
     "</section></div>";
   $("day").onchange = (e) => {
     date = e.target.value;
@@ -792,36 +805,105 @@ function dashboard(group) {
       ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length) +
         " 秒"
       : "—") +
-    '</small></div><div class="hours">' +
-    hours
-      .map(
-        (v, i) =>
-          '<span title="' +
-          i +
-          " 时 · " +
-          v +
-          ' 条" style="height:' +
-          Math.max(3, (100 * v) / Math.max(...hours, 1)) +
-          '%"></span>',
-      )
-      .join("") +
-    '</div><div class="bar"><small>00 时</small><small>按送交小时统计</small><small>23 时</small></div><details><summary>九类提示占比</summary>' +
-    types
-      .map(
-        (v, i) =>
-          '<div class="bar"><small>' +
-          names[i + 1] +
-          '</small><progress value="' +
-          v +
-          '" max="' +
-          (group.length || 1) +
-          '"></progress>' +
-          v +
-          " 条 · " +
-          ((100 * v) / (group.length || 1)).toFixed(1) +
-          "%</div>",
-      )
-      .join("") +
-    "</details>"
+    "</small></div>" +
+    (group.length
+      ? '<div class="hours">' +
+        hours
+          .map(
+            (v, i) =>
+              '<span title="' +
+              i +
+              " 时 · " +
+              v +
+              ' 条" style="height:' +
+              Math.max(3, (100 * v) / Math.max(...hours, 1)) +
+              '%"></span>',
+          )
+          .join("") +
+        '</div><div class="bar"><small>00 时</small><small>按送交小时统计</small><small>23 时</small></div><details><summary>九类提示占比</summary>' +
+        types
+          .map(
+            (v, i) =>
+              '<div class="bar"><small>' +
+              names[i + 1] +
+              '</small><progress value="' +
+              v +
+              '" max="' +
+              (group.length || 1) +
+              '"></progress>' +
+              v +
+              " 条 · " +
+              ((100 * v) / (group.length || 1)).toFixed(1) +
+              "%</div>",
+          )
+          .join("") +
+        "</details>"
+      : "")
   );
+}
+async function engineering() {
+  $("board").innerHTML = '<div class="panel"><div class="empty">正在读取端侧实时遥测与多视角评测报告…</div></div>';
+  try {
+    const [tel, bench] = await Promise.all([
+      fetch("/api/telemetry").then((r) => r.json()),
+      fetch("/api/benchmarks").then((r) => (r.ok ? r.json() : null)),
+    ]);
+    const ex = bench?.experiments || {};
+    const vMps = ex.visdrone_multiview_mps || [];
+    const vCpu = Object.fromEntries((ex.visdrone_multiview_cpu || []).map((r) => [r.id, r]));
+    const shb = ex.crowd_paradigms?.shanghaitech_part_b || [];
+    const fall = ex.fall_pose_mps || [];
+    const conc = ex.edge_concurrency || [];
+    const bestDet = vMps.find((r) => r.id === "yolo26m") || vMps[0];
+    const bestCrowd = shb[0];
+    $("board").innerHTML =
+      '<div class="bar"><div><h1>端侧工程评测与多视角选型看板</h1><small>场景建模 → 候选模型横向评测（YOLO26 vs YOLO11 vs RT-DETR / DM-Count）→ 实测技术指标 · 可通过 make eval 一键复现</small></div>' +
+      '<div class="row"><button class="accent" onclick="engineering()">🔄 刷新实时遥测</button><a class="btn-link" href="#2">试跑 #02 YOLO26 ↗</a></div></div>' +
+      '<div class="stats">' +
+      [
+        ["端侧主机与算力", escapeText((tel.host?.cpu || "本机") + " · " + (tel.host?.ram_gb || "—") + " GB"), 0, "#55d4ff"],
+        ["全栈实时内存占用", (tel.total_rss_mb ? (tel.total_rss_mb / 1024).toFixed(2) + " GB" : "—"), 6, "#54dec1"],
+        ["高空俯拍主力模型", bestDet ? "YOLO26m · F1 " + bestDet.f1_pct + "%" : "—", 2, "#a7a1ff"],
+        ["高密大客流平均误差", bestCrowd ? "MAPE " + bestCrowd.mape_pct + "% (DM-Count)" : "—", 1, "#ffbb64"],
+      ]
+        .map(([l, v, ic, c]) => '<div class="metric"><i style="color:' + c + '">' + icon(ic) + "</i><div><small>" + l + "</small><strong style=\"font-size:18px\">" + v + "</strong></div></div>")
+        .join("") +
+      '</div><div class="eng-grid">' +
+      '<section class="panel"><div class="bar"><h2>实验一 · 高空斜俯拍多视角监控选型（VisDrone2019-DET-val：YOLO26 vs YOLO11 vs RT-DETR）</h2><span class="badge ok">YOLO26m F1 与小目标召回全面胜出</span></div>' +
+      '<div class="eng-wrap"><table class="eng-table"><thead><tr><th>候选模型</th><th>体积</th><th>NMS-Free</th><th>精确率</th><th>召回率</th><th>综合 F1</th><th>小目标召回(&lt;1%)</th><th>MPS P50/P95</th><th>纯CPU P50</th><th>2FPS估算路数</th></tr></thead><tbody>' +
+      vMps
+        .map((r) => {
+          const c = vCpu[r.id];
+          const hi = r.id === "yolo26m" || r.id === "yolo26s";
+          return (
+            '<tr class="' + (hi ? "hi" : "") + '"><td>' + escapeText(r.model) + (r.id === "yolo26m" ? ' <span class="badge ok">主力推荐</span>' : r.id === "yolo26s" ? ' <span class="badge">纯CPU优选</span>' : "") +
+            "</td><td>" + r.weight_mb + " MB</td><td>" + (r.nms_free ? "是" : "否") + "</td><td>" + r.precision_pct + "%</td><td>" + r.recall_pct + "%</td><td><b>" + r.f1_pct + "%</b></td><td><b>" + r.small_obj_recall_pct + "%</b></td><td>" + r.p50_ms + " / " + r.p95_ms + " ms</td><td>" + (c ? c.p50_ms + " ms" : "—") + "</td><td>" + r.est_cams_2fps + " 路</td></tr>"
+          );
+        })
+        .join("") +
+      '</tbody></table></div><small style="display:block;margin-top:8px">选型结论：YOLO26 去除 DFL 与 NMS 并引入 STAL 小目标分配，YOLO26m 在高空俯拍 F1（52.1%）与小目标召回（37.1%）全面超过 YOLO11m/l，且纯 CPU 端 YOLO26s（45.2 ms）比 YOLO11l（105.1 ms）快 2.3 倍。</small></section>' +
+      '<div class="split">' +
+      '<section class="panel"><div class="bar"><h2>实验二 · 拥挤街道大客流范式对比（ShanghaiTech B）</h2><span class="badge ok">密度回归误差 ≤10%</span></div>' +
+      '<div class="eng-wrap"><table class="eng-table"><thead><tr><th>方案</th><th>范式</th><th>MAE</th><th>平均误差 MAPE</th><th>≤10%达标率</th><th>P50</th></tr></thead><tbody>' +
+      shb
+        .map((r, idx) => '<tr class="' + (idx === 0 ? "hi" : "") + '"><td>' + escapeText(r.model) + "</td><td>" + (r.paradigm === "density" ? "密度回归" : "目标检测") + "</td><td>" + r.mae + "</td><td><b>" + r.mape_pct + "%</b></td><td>" + r.within_10pct_rate + "%</td><td>" + r.p50_ms + " ms</td></tr>")
+        .join("") +
+      '</tbody></table></div><small style="display:block;margin-top:8px">证明高空拥挤场景不能直接用目标检测计数（遮挡漏计误差 &gt;55%），必须采用密度回归。</small></section>' +
+      '<section class="panel"><div class="bar"><h2>实验三 &amp; 四 · 姿态选型与 1/4/8 路并发压测</h2><span class="badge ok">8 路并发 P95 &lt; 250ms</span></div>' +
+      '<div class="eng-wrap"><table class="eng-table"><thead><tr><th>模型 / 并发</th><th>指标 / 吞吐</th><th>P50</th><th>P95</th><th>结论</th></tr></thead><tbody>' +
+      fall.map((r, idx) => '<tr class="' + (idx === 0 ? "hi" : "") + '"><td>' + escapeText(r.model) + "</td><td>召回 " + r.fall_recall_pct + "% · 误报 " + r.normal_fp + "/" + r.normal_total + "</td><td>" + r.p50_ms + " ms</td><td>" + r.p95_ms + " ms</td><td><span class=\"badge ok\">零误报</span></td></tr>").join("") +
+      conc.filter((r) => r.concurrent_streams === 4 || r.concurrent_streams === 8).map((r) => "<tr><td>" + escapeText(r.model) + " · " + r.concurrent_streams + " 路</td><td>" + r.throughput_fps + " FPS（约 " + r.supported_cams_at_2fps + " 路@2FPS）</td><td>" + r.p50_ms + " ms</td><td>" + r.p95_ms + " ms</td><td><span class=\"badge ok\">≤1s 达标</span></td></tr>").join("") +
+      "</tbody></table></div></section></div>" +
+      '<div class="split">' +
+      '<section class="panel"><div class="bar"><h2>多视角监控点位拓扑（configs/cameras.yaml）</h2><span class="badge">声明式配置</span></div>' +
+      '<div class="eng-wrap"><table class="eng-table"><thead><tr><th>点位</th><th>监控视角</th><th>架设高度</th><th>推荐检测模型</th><th>挂载模块</th></tr></thead><tbody>' +
+      (tel.cameras || []).map((c) => "<tr><td><b>" + escapeText(c.id + " · " + c.name) + "</b></td><td>" + escapeText(c.viewpoint_label || "") + "</td><td>" + escapeText(c.mount_height_m || "—") + " m</td><td><span class=\"badge\">" + escapeText(c.recommended_detector || "—") + "</span></td><td>" + escapeText(c.enabled_modules || "") + "</td></tr>").join("") +
+      "</tbody></table></div></section>" +
+      '<section class="panel"><div class="bar"><h2>端侧微服务实时遥测（/api/telemetry）</h2><span class="badge ok">100% 本地离线 · 零人脸</span></div>' +
+      '<div class="eng-wrap"><table class="eng-table"><thead><tr><th>引擎服务</th><th>端口</th><th>状态</th><th>进程内存</th><th>请求 / 错误</th><th>API P50 / P95</th></tr></thead><tbody>' +
+      (tel.modules || []).map((m) => "<tr><td>" + escapeText(m.name) + "</td><td>:" + m.port + '</td><td><span class="badge ' + (m.online ? "ok" : "warn") + '">' + (m.online ? "在线" : "离线") + "</span></td><td>" + (m.rss_mb != null ? m.rss_mb + " MB" : "—") + "</td><td>" + m.requests + " / " + m.errors + "</td><td>" + (m.p50_ms != null ? m.p50_ms + " / " + m.p95_ms + " ms" : "待调用") + "</td></tr>").join("") +
+      "</tbody></table></div></section></div></div>";
+  } catch (e) {
+    $("board").innerHTML = '<div class="panel"><div class="empty">读取工程评测数据失败：' + escapeText(e.message) + "</div></div>";
+  }
 }

@@ -1,8 +1,13 @@
 local/
+data_cache/
 __pycache__/
 *.pyc
 *.db*
 *.log
+*.pt
+*.pth
+*.zip
 .DS_Store
+.pytest_cache/
 screenshots/crowd.png
 screenshots/review.png

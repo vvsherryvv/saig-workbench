@@ -1,0 +1,51 @@
+# 端侧视觉模型选型注册表与硬件档位路由
+# 对应文档: docs/02-architecture-and-adr.md & docs/03-multiview-benchmark-report.md
+
+hardware_profiles:
+  edge_standard:
+    name: Apple Silicon M1/M2/M3/M4 (16–32GB) / Jetson Orin NX 16GB
+    accelerator: mps_or_tensorrt
+    target_single_frame_ms: 250
+    sla_max_ms: 1000
+  edge_cpu_ipc:
+    name: 公安内网无卡工控机 (x86_64 8核 CPU, 16GB RAM)
+    accelerator: cpu_onnx_openvino
+    target_single_frame_ms: 500
+    sla_max_ms: 1000
+
+model_stack:
+  - module: "#01 大客流预警"
+    selected: DM-Count (VGG19-BN, SHB/QNRF)
+    alternatives_evaluated: ["YOLO26m", "YOLO11m"]
+    rationale: 高空高密场景下目标检测因遮挡漏检误差 >35%，密度回归可将误差压至 ≤10% 且天然零人脸/零个体追踪
+    license: Academic / MIT-style (DM-Count)
+
+  - module: "#02 车辆穿行与非机动车测速"
+    selected: YOLO26m (NMS-Free + STAL) + RT-DETR-L 备选
+    alternatives_evaluated: ["YOLO26n", "YOLO26s", "YOLO11m", "YOLO11l", "RT-DETR-L"]
+    rationale: 去除 DFL 与 NMS 后端侧延迟更稳、STAL 增强高空俯拍小目标召回，同时保留 RT-DETR-L 与 YOLO11l 一键切换对比
+    license: AGPL-3.0 (Ultralytics) / Apache-2.0 (RT-DETR-L)
+
+  - module: "#03 晕倒跌倒识别"
+    selected: YOLO26m-Pose + 17关键点几何规则引擎
+    alternatives_evaluated: ["YOLO11m-Pose", "YOLO11l-Pose"]
+    rationale: 端侧姿态推理更快、零误报排除蹲/坐/系鞋带，结合头部模糊脱敏与 ≥10 秒持续计时
+    license: AGPL-3.0 (Ultralytics)
+
+  - module: "#04 肢体冲突 / #06 刀具类物品"
+    selected: OpenAI CLIP ViT-B/16 (零样本多类对照)
+    alternatives_evaluated: ["单类分类器"]
+    rationale: 强制与打闹/拥抱/跳舞、雨伞/自拍杆/长面包等易混物做相对分数竞争，大幅抑制街区演出与日常物品误报
+    license: MIT (OpenAI CLIP)
+
+  - module: "#05 异常聚集识别"
+    selected: YOLO11m / YOLO26 匿名质心 + 时空聚集规则
+    alternatives_evaluated: ["DM-Count"]
+    rationale: 需要精确排除排队区/表演区白名单多边形内的个体点位，轻量目标质心配合时间窗口净增与围聚半径判定最可控
+    license: AGPL-3.0 (Ultralytics)
+
+  - module: "#07–#09 跨点位溯源 / 遮面包裹 / 一句话查图"
+    selected: 256维 HSV 躯干颜色直方图 (#07衣物) + CLIP ViT-B/16 (#07物品/#08/#09)
+    alternatives_evaluated: ["通用 ReID / 人脸特征"]
+    rationale: #07 衣物模式彻底放弃全图深度向量、仅用躯干 HSV 颜色分布，从底层架构消除人脸与身份追踪合规风险
+    license: MIT (OpenAI CLIP)
