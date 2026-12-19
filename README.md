@@ -20,8 +20,8 @@
 详细建模见 [docs/01-scene-and-edge-constraints.md](docs/01-scene-and-edge-constraints.md) 与声明式点位配置 [configs/cameras.yaml](configs/cameras.yaml)：
 
 - **端侧强约束**：警务内网物理断网、零云端接口、多路并发单图 ≤ 1 秒、无独立 GPU 工控机与边缘计算盒均可运行；
-- **4 路公开监控多视角视频流（实时预览 + 自动抽帧直灌 #01–#09）**：内置「📹 多视角监控墙」与各模块顶部点位监控联动条，采用 **CUHK Mall（学术公开固定高空监控）** 与 **Intel IoT DevKit（Apache-2.0 公开监控视频）** 模拟 4 路街区点位（`C01`–`C04`），支持单帧抓拍与高频连续抽帧（`0.5s/1s`）；公安内网部署时只需在 [configs/cameras.yaml](configs/cameras.yaml) 填入 `stream_url: rtsp://...` 即可零代码切入真实内网摄像机；
-- **开箱交付体检（`make doctor`）**：一键校验 Python、ffmpeg、4 路视频源、10 个本地离线权重、配置基线与 10/10 模块健康状态；
+- **12 路全天候监控视频流（9 路阳性流 + 3 路雨雪天气流，实时预览 + 自动抽帧直灌 #01–#09）**：内置「📹 12 路全天候监控墙」与各模块顶部点位联动条，`C01–C09` 一一对应 `#01–#09` 模块的阳性样例编码 3 秒循环监控流（`#01–#08` 打开默认自动接入对应点位），`C10–C12` 专用于雨雾与大雪恶劣天气抗干扰验证，`#07/#09` 同步采用 12 路监控「一帧一图」38 帧全景帧库；公安内网部署时只需在 [configs/cameras.yaml](configs/cameras.yaml) 填入 `stream_url: rtsp://...` 即可零代码切入真实内网摄像机；
+- **开箱交付体检（`make doctor`）**：一键校验 Python、ffmpeg、12 路监控视频源、10 个本地离线权重、配置基线与 10/10 模块健康状态；
 - **不可逾越的合规红线**：零人脸识别、零车牌识别、零身份库比对、所有 AI 输出仅作「辅助提醒」，经由 SQLite 事务状态机由值班民警人工复核留痕。
 
 ```mermaid
@@ -93,7 +93,7 @@ flowchart TB
 ```text
 workbench/ (saig-workbench)
 ├── configs/
-│   ├── cameras.yaml                     # 4 类多视角公安点位拓扑与阈值配置
+│   ├── cameras.yaml                     # 12 路全天候监控点位拓扑（9 路阳性 + 3 路雨雪）
 │   └── models.yaml                      # 端侧硬件档位与模型选型注册表
 ├── docs/
 │   ├── 01-scene-and-edge-constraints.md # 业务场景建模、视角画像与合规红线

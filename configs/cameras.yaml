@@ -1,9 +1,9 @@
-# 江岸历史街区 9 路高空俯拍多视角监控拓扑配置（C01–C09 与 #01–#09 一一对应）
-# 所有演示视频均源自公开高空监控数据集（VisDrone2019-DET-val / CUHK Mall），零未授权监控
+# 江岸历史街区 12 路多视角监控拓扑配置（C01–C09 对应 #01–#09 阳性监控流 + C10–C12 雨雪恶劣天气监控流）
+# 所有演示视频均源自公开数据集（ShanghaiTech B）或合规 AI 生成阳性样例编码的 3 秒循环监控流，零未授权监控
 # 公安内网部署时，将 stream_url 取消注释并填入真实 rtsp:// 地址即可零代码接入
 
 site:
-  name: 武汉市江岸区历史街区（巴公房子 · 黎黄陂路片区 · 9 路高空监控网）
+  name: 武汉市江岸区历史街区（巴公房子 · 黎黄陂路片区 · 12 路全天候监控网）
   deployment_mode: edge_offline
   compliance:
     face_recognition: false
@@ -14,136 +14,193 @@ site:
 
 cameras:
   - id: C01
-    name: 高空天桥商业街
+    name: 巴公房子大客流监控
     primary_module: 1
+    weather: 晴天
     viewpoint: high_angle_overhead
-    viewpoint_label: 高空天桥俯拍（俯角 ~45° · 大客流）
+    viewpoint_label: 高空俯拍商业街（大客流拥挤）
     mount_height_m: 8.5
     resolution: 768x432
     sample_fps: 2
-    video_file: c01_overhead_crowd.mp4
-    dataset_source: VisDrone2019-DET-val (seq 0000295)
-    dataset_license: Academic / Research (AISKYEYE Lab)
+    video_file: c01_crowd_positive.mp4
+    dataset_source: ShanghaiTech Part B (公开数据集)
+    dataset_license: Academic Public Crowd Dataset
     # stream_url: rtsp://user:pass@10.0.1.101:554/stream1
     enabled_modules: ["#01", "#05", "#09"]
     recommended_detector: dm_shb
 
   - id: C02
-    name: 高空十字路口
+    name: 黎黄陂路车辆穿行监控
     primary_module: 2
-    viewpoint: high_angle_overhead
-    viewpoint_label: 高空斜俯拍路口（俯角 ~45° · 人车混行）
-    mount_height_m: 9.0
+    weather: 晴天
+    viewpoint: street_elevation
+    viewpoint_label: 步行街视角（非机动车穿行与机动车闯入）
+    mount_height_m: 5.5
     resolution: 768x432
     sample_fps: 2
-    video_file: c02_overhead_traffic.mp4
-    dataset_source: VisDrone2019-DET-val (seq 0000291)
-    dataset_license: Academic / Research (AISKYEYE Lab)
+    video_file: c02_traffic_positive.mp4
+    dataset_source: 合规 AI 街区阳性序列 (#02)
+    dataset_license: Synthetic / Compliant Demo
     # stream_url: rtsp://user:pass@10.0.1.102:554/stream1
     enabled_modules: ["#02", "#07", "#09"]
     recommended_detector: yolo26m
 
   - id: C03
-    name: 高空步行广场
+    name: 巴公南广场姿态监控
     primary_module: 3
-    viewpoint: high_angle_overhead
-    viewpoint_label: 高空广场俯拍（俯角 ~50° · 姿态监测）
-    mount_height_m: 7.5
+    weather: 晴天
+    viewpoint: plaza_angle
+    viewpoint_label: 广场斜角监控（老人疑似倒地）
+    mount_height_m: 4.5
     resolution: 768x432
     sample_fps: 2
-    video_file: c03_overhead_plaza.mp4
-    dataset_source: VisDrone2019-DET-val (seq 0000069)
-    dataset_license: Academic / Research (AISKYEYE Lab)
+    video_file: c03_fall_positive.mp4
+    dataset_source: 合规 AI 广场跌倒阳性样例 (#03)
+    dataset_license: Synthetic / Compliant Demo
     # stream_url: rtsp://user:pass@10.0.1.103:554/stream1
     enabled_modules: ["#03", "#09"]
     recommended_detector: yolo26m_pose
 
   - id: C04
-    name: 高空商业连廊
+    name: 街心广场冲突监控
     primary_module: 4
-    viewpoint: high_angle_overhead
-    viewpoint_label: 高空固定俯拍连廊（俯角 ~40° · 人流互动）
-    mount_height_m: 6.5
-    resolution: 768x576
+    weather: 晴天
+    viewpoint: plaza_angle
+    viewpoint_label: 广场治安视角（多人推搡冲突连续帧）
+    mount_height_m: 5.0
+    resolution: 768x432
     sample_fps: 2
-    video_file: c04_overhead_corridor.mp4
-    dataset_source: CUHK Mall Dataset
-    dataset_license: Academic Public Surveillance Dataset (CUHK)
+    video_file: c04_conflict_positive.mp4
+    dataset_source: 合规 AI 冲突演练序列 (#04)
+    dataset_license: Synthetic / Compliant Demo
     # stream_url: rtsp://user:pass@10.0.1.104:554/stream1
     enabled_modules: ["#04", "#01", "#09"]
     recommended_detector: clip_vit_b16
 
   - id: C05
-    name: 高空宽阔街口
+    name: 街区异常聚集监控
     primary_module: 5
+    weather: 晴天
     viewpoint: high_angle_overhead
-    viewpoint_label: 高空大视角俯拍（俯角 ~45° · 群体汇聚）
-    mount_height_m: 9.5
+    viewpoint_label: 高位视角（人数 2→17 快速聚集）
+    mount_height_m: 8.0
     resolution: 768x432
     sample_fps: 2
-    video_file: c05_overhead_gathering.mp4
-    dataset_source: VisDrone2019-DET-val (seq 0000356)
-    dataset_license: Academic / Research (AISKYEYE Lab)
+    video_file: c05_gathering_positive.mp4
+    dataset_source: 合规 AI 广场聚集序列 (#05)
+    dataset_license: Synthetic / Compliant Demo
     # stream_url: rtsp://user:pass@10.0.1.105:554/stream1
-    enabled_modules: ["#05", "#02", "#09"]
-    recommended_detector: yolo26m
+    enabled_modules: ["#05", "#01", "#09"]
+    recommended_detector: yolo11m
 
   - id: C06
-    name: 高空商铺街口
+    name: 步行街手持物监控
     primary_module: 6
-    viewpoint: high_angle_overhead
-    viewpoint_label: 高空斜俯拍商铺口（俯角 ~40° · 局部放大）
-    mount_height_m: 7.0
+    weather: 晴天
+    viewpoint: corridor_angle
+    viewpoint_label: 街区近景视角（手部放大与刀具类物品）
+    mount_height_m: 4.0
     resolution: 768x432
     sample_fps: 2
-    video_file: c06_overhead_alley.mp4
-    dataset_source: VisDrone2019-DET-val (seq 0000193)
-    dataset_license: Academic / Research (AISKYEYE Lab)
+    video_file: c06_blade_positive.mp4
+    dataset_source: 合规 AI 手持物演练样例 (#06)
+    dataset_license: Synthetic / Compliant Demo
     # stream_url: rtsp://user:pass@10.0.1.106:554/stream1
     enabled_modules: ["#06", "#09"]
     recommended_detector: clip_vit_b16
 
   - id: C07
-    name: 高空老街牌坊
+    name: 老街通道跨点溯源
     primary_module: 7
-    viewpoint: high_angle_overhead
-    viewpoint_label: 高空牌坊广场俯拍（俯角 ~40° · 跨点溯源）
-    mount_height_m: 8.0
+    weather: 晴天
+    viewpoint: street_elevation
+    viewpoint_label: 多点位通道视角（衣着/箱包跨点追踪）
+    mount_height_m: 4.5
     resolution: 768x432
     sample_fps: 2
-    video_file: c07_overhead_archway.mp4
-    dataset_source: VisDrone2019-DET-val (seq 0000287)
-    dataset_license: Academic / Research (AISKYEYE Lab)
+    video_file: c07_trace_positive.mp4
+    dataset_source: 合规 AI 多点位追踪序列 (#07)
+    dataset_license: Synthetic / Compliant Demo
     # stream_url: rtsp://user:pass@10.0.1.107:554/stream1
     enabled_modules: ["#07", "#09"]
     recommended_detector: hsv_clip
 
   - id: C08
-    name: 高空临街通道
+    name: 江滩步道遮面停留监控
     primary_module: 8
-    viewpoint: high_angle_overhead
-    viewpoint_label: 高空通道俯拍（俯角 ~42° · 包裹与停留）
-    mount_height_m: 7.5
+    weather: 晴天
+    viewpoint: corridor_angle
+    viewpoint_label: 步道固定视角（全脸遮挡持续停留）
+    mount_height_m: 4.0
     resolution: 768x432
     sample_fps: 2
-    video_file: c08_overhead_cargo.mp4
-    dataset_source: VisDrone2019-DET-val (seq 0000213)
-    dataset_license: Academic / Research (AISKYEYE Lab)
+    video_file: c08_mask_parcel_positive.mp4
+    dataset_source: 合规 AI 遮面与包裹序列 (#08)
+    dataset_license: Synthetic / Compliant Demo
     # stream_url: rtsp://user:pass@10.0.1.108:554/stream1
     enabled_modules: ["#08", "#09"]
     recommended_detector: clip_vit_b16
 
   - id: C09
-    name: 高空清澈路口
+    name: 街区多目标语义监控
     primary_module: 9
-    viewpoint: high_angle_overhead
-    viewpoint_label: 高空正俯拍路口（俯角 ~55° · 全库检索）
-    mount_height_m: 10.0
+    weather: 晴天
+    viewpoint: street_elevation
+    viewpoint_label: 街区全景（行李箱/电动车/大包裹/雨伞）
+    mount_height_m: 5.0
     resolution: 768x432
     sample_fps: 2
-    video_file: c09_overhead_crossroad.mp4
-    dataset_source: VisDrone2019-DET-val (seq 0000330)
-    dataset_license: Academic / Research (AISKYEYE Lab)
+    video_file: c09_search_positive.mp4
+    dataset_source: 合规 AI 语义检索样例 (#09)
+    dataset_license: Synthetic / Compliant Demo
     # stream_url: rtsp://user:pass@10.0.1.109:554/stream1
-    enabled_modules: ["#09", "#02", "#07"]
+    enabled_modules: ["#09", "#07"]
+    recommended_detector: clip_vit_b16
+
+  - id: C10
+    name: 雨雾低能见度街区监控
+    primary_module: 1
+    weather: 雨天
+    viewpoint: street_elevation
+    viewpoint_label: 雨天打伞与积水反光视角（全天候抗干扰）
+    mount_height_m: 6.0
+    resolution: 768x432
+    sample_fps: 2
+    video_file: c10_weather_rain.mp4
+    dataset_source: 合规 AI 雨天街区与冬雨聚集序列
+    dataset_license: Synthetic / Compliant Demo
+    # stream_url: rtsp://user:pass@10.0.1.110:554/stream1
+    enabled_modules: ["#01", "#02", "#05", "#09"]
+    recommended_detector: dm_shb
+
+  - id: C11
+    name: 大雪步行街监控
+    primary_module: 2
+    weather: 雪天
+    viewpoint: street_elevation
+    viewpoint_label: 降雪积雪视角（白色遮挡下人车检测）
+    mount_height_m: 6.0
+    resolution: 768x432
+    sample_fps: 2
+    video_file: c11_weather_snow.mp4
+    dataset_source: 合规 AI 大雪街区与雪天聚集序列
+    dataset_license: Synthetic / Compliant Demo
+    # stream_url: rtsp://user:pass@10.0.1.111:554/stream1
+    enabled_modules: ["#02", "#01", "#05", "#09"]
+    recommended_detector: yolo26m
+
+  - id: C12
+    name: 雨雪突发冲突监控
+    primary_module: 4
+    weather: 雨雪
+    viewpoint: plaza_angle
+    viewpoint_label: 雨雪恶劣天气治安视角（冲突与异常动作）
+    mount_height_m: 5.0
+    resolution: 768x432
+    sample_fps: 2
+    video_file: c12_weather_conflict.mp4
+    dataset_source: 合规 AI 雨雪天气冲突序列 (#04)
+    dataset_license: Synthetic / Compliant Demo
+    # stream_url: rtsp://user:pass@10.0.1.112:554/stream1
+    enabled_modules: ["#04", "#09"]
     recommended_detector: clip_vit_b16

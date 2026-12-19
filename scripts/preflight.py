@@ -33,15 +33,18 @@ REQUIRED_WEIGHTS = [
 ]
 
 REQUIRED_VIDEOS = [
-    ("C01 高空天桥商业街 (#01)", "media/cameras/c01_overhead_crowd.mp4"),
-    ("C02 高空十字路口 (#02)", "media/cameras/c02_overhead_traffic.mp4"),
-    ("C03 高空步行广场 (#03)", "media/cameras/c03_overhead_plaza.mp4"),
-    ("C04 高空商业连廊 (#04)", "media/cameras/c04_overhead_corridor.mp4"),
-    ("C05 高空宽阔街口 (#05)", "media/cameras/c05_overhead_gathering.mp4"),
-    ("C06 高空商铺街口 (#06)", "media/cameras/c06_overhead_alley.mp4"),
-    ("C07 高空老街牌坊 (#07)", "media/cameras/c07_overhead_archway.mp4"),
-    ("C08 高空临街通道 (#08)", "media/cameras/c08_overhead_cargo.mp4"),
-    ("C09 高空清澈路口 (#09)", "media/cameras/c09_overhead_crossroad.mp4"),
+    ("C01 巴公房子大客流 (#01)", "media/cameras/c01_crowd_positive.mp4"),
+    ("C02 黎黄陂路车辆穿行 (#02)", "media/cameras/c02_traffic_positive.mp4"),
+    ("C03 巴公南广场跌倒 (#03)", "media/cameras/c03_fall_positive.mp4"),
+    ("C04 街心广场冲突 (#04)", "media/cameras/c04_conflict_positive.mp4"),
+    ("C05 街区异常聚集 (#05)", "media/cameras/c05_gathering_positive.mp4"),
+    ("C06 步行街手持物 (#06)", "media/cameras/c06_blade_positive.mp4"),
+    ("C07 老街通道溯源 (#07)", "media/cameras/c07_trace_positive.mp4"),
+    ("C08 江滩步道遮面 (#08)", "media/cameras/c08_mask_parcel_positive.mp4"),
+    ("C09 街区多目标监控 (#09)", "media/cameras/c09_search_positive.mp4"),
+    ("C10 雨雾低能见度 (雨天)", "media/cameras/c10_weather_rain.mp4"),
+    ("C11 大雪步行街 (雪天)", "media/cameras/c11_weather_snow.mp4"),
+    ("C12 雨雪突发冲突 (雨雪)", "media/cameras/c12_weather_conflict.mp4"),
 ]
 
 
@@ -62,10 +65,10 @@ def main() -> None:
     free_gb = shutil.disk_usage(WORKBENCH_DIR).free / (1024**3)
     all_ok &= check_item(free_gb >= 2.0, "本地可用磁盘空间", f"{free_gb:.1f} GB")
 
-    print("\n[2] 公开监控多视角视频流（4 路）")
+    print("\n[2] 12 路全天候监控视频流（9 路阳性 + 3 路雨雪）")
     for label, rel in REQUIRED_VIDEOS:
         p = WORKBENCH_DIR / rel
-        ok = p.is_file() and p.stat().st_size > 100_000
+        ok = p.is_file() and p.stat().st_size > 20_000
         all_ok &= check_item(ok, label, f"{p.stat().st_size / 1e6:.2f} MB" if ok else f"缺失 ({rel})")
 
     print("\n[3] 本地离线模型权重校验（零云端）")

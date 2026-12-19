@@ -55,7 +55,7 @@ def _parse_cameras_yaml():
         elif cur and ":" in s and not s.endswith(":"):
             k, v = s.split(":", 1)
             k, v = k.strip(), v.strip().strip('"').strip("'")
-            if k in ("name", "primary_module", "viewpoint", "viewpoint_label", "mount_height_m", "resolution", "sample_fps", "recommended_detector", "crowd_model", "pose_model", "enabled_modules", "video_file", "stream_url", "dataset_source", "dataset_license"):
+            if k in ("name", "primary_module", "weather", "viewpoint", "viewpoint_label", "mount_height_m", "resolution", "sample_fps", "recommended_detector", "crowd_model", "pose_model", "enabled_modules", "video_file", "stream_url", "dataset_source", "dataset_license"):
                 cur[k] = v
     if cur:
         cams.append(cur)
@@ -81,6 +81,11 @@ def _extract_camera_frames(cam_id: str, fps: float = 1.0, count: int = 4, start:
     fps = max(0.2, min(4.0, float(fps)))
     count = max(1, min(10, int(count)))
     start = max(0.0, min(18.0, float(start)))
+    if not cam.get("stream_url"):
+        # Local demo clips are 3.0s loops; auto-fit start/fps so all requested frames extract cleanly
+        start = 0.0 if count > 1 else min(start, 2.2)
+        if count > 1:
+            fps = min(4.0, max(fps, round(count / 2.85, 2)))
     with tempfile.TemporaryDirectory() as tmp:
         out_pat = str(Path(tmp) / "f_%03d.jpg")
         cmd = [ffmpeg, "-y"]
@@ -277,7 +282,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(states.copy())
         if p == "/api/cameras":
             return self.send({"cameras": _parse_cameras_yaml()})
-        m_ext = re.fullmatch(r"/api/cameras/(C0[1-9])/extract", p, re.I)
+        m_ext = re.fullmatch(r"/api/cameras/(C(?:0[1-9]|1[0-2]))/extract", p, re.I)
         if m_ext:
             qs = parse_qs(urlsplit(self.path).query)
             fps = float(qs.get("fps", ["1"])[0])
@@ -335,7 +340,7 @@ class Handler(BaseHTTPRequestHandler):
                         im = base64.b64decode(j["image"].split(",")[1], validate=True)
                         if (
                             not 1 <= n <= 9
-                            or not 0 <= cam < 9
+                            or not 0 <= cam < 12
                             or not im.startswith(b"\xff\xd8")
                             or len(im) > 5000000
                         ):
