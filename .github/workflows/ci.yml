@@ -1,4 +1,4 @@
-name: Edge Engineering CI
+name: Edge Engineering CI (Workbench)
 
 on:
   push:
@@ -22,50 +22,13 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Install pytest
+        run: pip install pytest
+
       - name: Syntax & static checks
         run: |
-          python3 -m py_compile server.py excel.py eval/datasets.py eval/run_benchmarks.py eval/generate_report.py
+          python3 -m py_compile app/server.py app/excel.py eval/datasets.py eval/run_benchmarks.py eval/generate_report.py scripts/preflight.py
           node --check ui/desk.js
 
-      - name: Validate declarative configs and benchmark report schema
-        run: |
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-          assert Path("configs/cameras.yaml").is_file()
-          assert Path("configs/models.yaml").is_file()
-          rep = json.loads(Path("eval/reports/benchmark_summary.json").read_text())
-          assert "hardware" in rep and "experiments" in rep
-          assert len(rep["experiments"]["visdrone_multiview_mps"]) >= 4
-          assert len(rep["experiments"]["crowd_paradigms"]["shanghaitech_part_b"]) >= 3
-          print("Config & benchmark report schema OK")
-          PY
-
-      - name: Run review state-machine & Excel security tests
-        run: |
-          python3 - <<'PY'
-          import tempfile, os, threading, json, base64, http.client, zipfile, io, xml.etree.ElementTree as ET
-          with tempfile.TemporaryDirectory() as temp:
-              os.environ["JA_STORAGE"] = temp
-              import server
-              srv = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
-              threading.Thread(target=srv.serve_forever, daemon=True).start()
-              def post(payload, code=200, path="/records"):
-                  c = http.client.HTTPConnection(*srv.server_address)
-                  c.request("POST", path, json.dumps(payload), {"Host": "127.0.0.1:8000"})
-                  r = c.getresponse(); body = r.read()
-                  assert r.status == code, (r.status, body[:120])
-                  return body
-              # Minimal valid 1x1 JPEG for CI without external sample_data dependency
-              jpg_b64 = "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA="
-              case = {"n": 2, "cam": 0, "title": "CI测试", "captured": "2026-12-19T12:00", "image": "data:image/jpeg;base64," + jpg_b64}
-              assert json.loads(post(case))["rows"][0]["n"] == 2
-              post(case, 409)
-              post({"id": 1, "shift": "值班一席", "note": "核实", "action": "已处置"}, 409)
-              post({"id": 1, "shift": "值班一席", "note": "核实", "action": "确认"}, 200)
-              post({"id": 1, "shift": "值班一席", "note": "已派人", "action": "已处置"}, 200)
-              z = zipfile.ZipFile(io.BytesIO(post([["值班日报", "=1+1"]], path="/excel")))
-              for f in z.namelist(): ET.fromstring(z.read(f))
-              srv.shutdown()
-              print("CI review & Excel tests OK")
-          PY
+      - name: Run full gateway, camera topology & Excel security test suite
+        run: pytest -v tests/

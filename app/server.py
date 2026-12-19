@@ -4,7 +4,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 import subprocess, os, sqlite3, json, re, threading, datetime, base64, time, mimetypes, platform, collections, shutil, tempfile
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[1]
 ROOT = HERE.parent
 STARTED_AT = time.time()
 dirs = [
@@ -324,7 +324,7 @@ class Handler(BaseHTTPRequestHandler):
             bp = HERE / "eval/reports/benchmark_summary.json"
             return self.send(bp.read_bytes(), "application/json; charset=utf-8") if bp.is_file() else self.send({"error": "尚未生成评测报告，请运行 make eval"}, code=404)
         if p == "/excel" and data:
-            from excel import spreadsheet
+            from app.excel import spreadsheet
 
             return self.send(
                 spreadsheet(json.loads(data)),

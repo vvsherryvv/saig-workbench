@@ -106,10 +106,17 @@ workbench/ (saig-workbench)
 │   ├── run_benchmarks.py                # 多模型/多视角/CPU&MPS/多路并发自动化评测
 │   ├── generate_report.py               # 自动渲染 Markdown 报告
 │   └── reports/benchmark_summary.json   # 机器可读评测基线（同步驱动前端看板）
-├── ui/                                  # 零依赖前端工作台（含「工程评测与端侧监控」视图）
-├── server.py                            # Python 标准库网关（代理/遥测/JSONL日志/SQLite复核）
-├── excel.py                             # 零依赖原生 OpenXML 日报导出（防公式注入）
-├── test_review.py                       # 复核状态机、去重、跨日与 Excel 安全测试
+├── app/
+│   ├── server.py                        # Python 标准库网关（代理/遥测/12路抽帧/SQLite复核）
+│   └── excel.py                         # 零依赖原生 OpenXML 日报导出（防公式注入）
+├── scripts/
+│   ├── preflight.py                     # 端侧开箱体检（make doctor）
+│   └── launch_workbench.command         # macOS 一键桌面启动脚本
+├── tests/
+│   ├── test_review.py                   # 复核状态机、去重、跨日与 Excel 安全测试
+│   └── test_cameras_and_config.py       # 12 路全天候点位与评测报告 Schema 测试
+├── ui/                                  # 零依赖前端工作台（含 12 路监控墙与工程评测看板）
+├── Dockerfile                           # 端侧容器化镜像构建
 ├── Makefile                             # make up / test / eval / telemetry 一键命令
 ├── docker-compose.yml                   # 内网隔离（internal: true）端侧容器编排
 └── .github/workflows/ci.yml             # 语法、配置 Schema 与状态机安全 CI

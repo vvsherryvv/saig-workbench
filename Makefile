@@ -19,13 +19,13 @@ prepare-videos:
 	$(PYTHON) eval/prepare_camera_videos.py
 
 test:
-	$(PYTHON) test_review.py
-	$(PYTHON) -m py_compile server.py excel.py eval/datasets.py eval/run_benchmarks.py eval/generate_report.py
-	@if [ -d ../street-suite ]; then (cd ../street-suite && node test_conditions.js); fi
+	$(PYTHON) tests/test_review.py
+	$(PYTHON) -m py_compile app/server.py app/excel.py eval/datasets.py eval/run_benchmarks.py eval/generate_report.py
+	@if [ -d ../street-suite ]; then (cd ../street-suite && node tests/test_conditions.js); fi
 	@if [ -x ../crowd-risk-guard/.venv/bin/pytest ]; then (cd ../traffic-intrusion-guard && ../crowd-risk-guard/.venv/bin/pytest -q tests/test_speed.py); fi
 
 lint:
-	$(PYTHON) -m py_compile server.py excel.py eval/*.py
+	$(PYTHON) -m py_compile app/server.py app/excel.py eval/*.py scripts/preflight.py
 	node --check ui/desk.js
 
 download-assets:
@@ -41,4 +41,4 @@ report:
 	$(PYTHON) eval/generate_report.py
 
 clean:
-	rm -rf __pycache__ eval/__pycache__ .pytest_cache
+	rm -rf __pycache__ app/__pycache__ eval/__pycache__ .pytest_cache

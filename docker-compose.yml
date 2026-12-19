@@ -11,7 +11,7 @@ services:
     image: python:3.12-slim
     container_name: jiangan-workbench
     working_dir: /app/workbench
-    command: ["python3", "server.py"]
+    command: ["python3", "-m", "app.server"]
     ports:
       - "127.0.0.1:8000:8000"
     volumes:

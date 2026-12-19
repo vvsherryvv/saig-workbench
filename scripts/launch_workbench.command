@@ -1,6 +1,6 @@
 #!/bin/bash
 set -eu
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 mkdir -p local
 url=http://127.0.0.1:8000
 ready(){ curl --max-time 2 -fsS "$url/health" 2>/dev/null | grep -q '"1":'; }

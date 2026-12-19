@@ -2,4 +2,4 @@
 set -eu
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 cd "$(dirname "$0")"
-exec python3 server.py
+exec python3 -m app.server
