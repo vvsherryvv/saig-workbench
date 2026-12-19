@@ -1,8 +1,9 @@
-# 江岸历史街区多视角监控点位声明式拓扑配置
-# 网关启动时加载并暴露于 GET /api/cameras 与 GET /api/telemetry
-# 公安内网部署时，将 video_file 替换为 stream_url: rtsp://... 即可零代码接入真实内网摄像机
+# 江岸历史街区 9 路高空俯拍多视角监控拓扑配置（C01–C09 与 #01–#09 一一对应）
+# 所有演示视频均源自公开高空监控数据集（VisDrone2019-DET-val / CUHK Mall），零未授权监控
+# 公安内网部署时，将 stream_url 取消注释并填入真实 rtsp:// 地址即可零代码接入
+
 site:
-  name: 武汉市江岸区历史街区（巴公房子 · 黎黄陂路片区）
+  name: 武汉市江岸区历史街区（巴公房子 · 黎黄陂路片区 · 9 路高空监控网）
   deployment_mode: edge_offline
   compliance:
     face_recognition: false
@@ -13,76 +14,136 @@ site:
 
 cameras:
   - id: C01
-    name: 巴公房子南广场
-    viewpoint: high_angle_oblique
-    viewpoint_label: 高空固定俯拍通道（俯角 ~40°）
-    mount_height_m: 6.5
-    resolution: 640x480
+    name: 高空天桥商业街
+    primary_module: 1
+    viewpoint: high_angle_overhead
+    viewpoint_label: 高空天桥俯拍（俯角 ~45° · 大客流）
+    mount_height_m: 8.5
+    resolution: 768x432
     sample_fps: 2
-    video_file: c01_crowd_mall.mp4
-    dataset_source: CUHK Mall Dataset
-    dataset_license: Academic Public Surveillance Dataset (CUHK)
+    video_file: c01_overhead_crowd.mp4
+    dataset_source: VisDrone2019-DET-val (seq 0000295)
+    dataset_license: Academic / Research (AISKYEYE Lab)
     # stream_url: rtsp://user:pass@10.0.1.101:554/stream1
-    enabled_modules: ["#01", "#02", "#05", "#07", "#09"]
-    recommended_detector: yolo26m
-    crowd_model: dm_shb
-    alert_thresholds:
-      crowd_density_red_per_m2: 3.0
-      ebike_speed_kmh: 15.0
-      gathering_surge_people_60s: 10
+    enabled_modules: ["#01", "#05", "#09"]
+    recommended_detector: dm_shb
 
   - id: C02
-    name: 街心广场（黎黄陂路中段）
-    viewpoint: wide_plaza_panoramic
-    viewpoint_label: 街区人车混行固定机位（俯角 ~35°）
-    mount_height_m: 5.5
+    name: 高空十字路口
+    primary_module: 2
+    viewpoint: high_angle_overhead
+    viewpoint_label: 高空斜俯拍路口（俯角 ~45° · 人车混行）
+    mount_height_m: 9.0
     resolution: 768x432
     sample_fps: 2
-    video_file: c02_mixed_traffic.mp4
-    dataset_source: Intel IoT DevKit (person-bicycle-car)
-    dataset_license: Apache-2.0 / OpenVINO Sample Videos
+    video_file: c02_overhead_traffic.mp4
+    dataset_source: VisDrone2019-DET-val (seq 0000291)
+    dataset_license: Academic / Research (AISKYEYE Lab)
     # stream_url: rtsp://user:pass@10.0.1.102:554/stream1
-    enabled_modules: ["#01", "#02", "#03", "#04", "#05", "#06", "#07", "#09"]
+    enabled_modules: ["#02", "#07", "#09"]
     recommended_detector: yolo26m
-    pose_model: yolo26m_pose
-    alert_thresholds:
-      fall_duration_sec: 10.0
-      conflict_score: 60
-      blade_score_pct: 50
 
   - id: C03
-    name: 江滩步道入口
-    viewpoint: street_level_corridor
-    viewpoint_label: 斜俯拍行人通道机位（俯角 ~25°）
-    mount_height_m: 3.8
+    name: 高空步行广场
+    primary_module: 3
+    viewpoint: high_angle_overhead
+    viewpoint_label: 高空广场俯拍（俯角 ~50° · 姿态监测）
+    mount_height_m: 7.5
     resolution: 768x432
     sample_fps: 2
-    video_file: c03_corridor_people.mp4
-    dataset_source: Intel IoT DevKit (people-detection)
-    dataset_license: Apache-2.0 / OpenVINO Sample Videos
+    video_file: c03_overhead_plaza.mp4
+    dataset_source: VisDrone2019-DET-val (seq 0000069)
+    dataset_license: Academic / Research (AISKYEYE Lab)
     # stream_url: rtsp://user:pass@10.0.1.103:554/stream1
-    enabled_modules: ["#01", "#03", "#05", "#07", "#08", "#09"]
-    recommended_detector: yolo26s
-    pose_model: yolo26m_pose
-    duty_window_08: "14:00-17:00"
-    alert_thresholds:
-      mask_dwell_sec: 15
-      oversized_parcel_score_pct: 85
+    enabled_modules: ["#03", "#09"]
+    recommended_detector: yolo26m_pose
 
   - id: C04
-    name: 老街牌坊出入口
-    viewpoint: gate_chokepoint
-    viewpoint_label: 出入口车流卡口俯视（俯角 ~30°）
-    mount_height_m: 4.5
+    name: 高空商业连廊
+    primary_module: 4
+    viewpoint: high_angle_overhead
+    viewpoint_label: 高空固定俯拍连廊（俯角 ~40° · 人流互动）
+    mount_height_m: 6.5
+    resolution: 768x576
+    sample_fps: 2
+    video_file: c04_overhead_corridor.mp4
+    dataset_source: CUHK Mall Dataset
+    dataset_license: Academic Public Surveillance Dataset (CUHK)
+    # stream_url: rtsp://user:pass@10.0.1.104:554/stream1
+    enabled_modules: ["#04", "#01", "#09"]
+    recommended_detector: clip_vit_b16
+
+  - id: C05
+    name: 高空宽阔街口
+    primary_module: 5
+    viewpoint: high_angle_overhead
+    viewpoint_label: 高空大视角俯拍（俯角 ~45° · 群体汇聚）
+    mount_height_m: 9.5
     resolution: 768x432
     sample_fps: 2
-    video_file: c04_intersection_traffic.mp4
-    dataset_source: Intel IoT DevKit (car-detection)
-    dataset_license: Apache-2.0 / OpenVINO Sample Videos
-    # stream_url: rtsp://user:pass@10.0.1.104:554/stream1
-    enabled_modules: ["#01", "#02", "#06", "#07", "#09"]
+    video_file: c05_overhead_gathering.mp4
+    dataset_source: VisDrone2019-DET-val (seq 0000356)
+    dataset_license: Academic / Research (AISKYEYE Lab)
+    # stream_url: rtsp://user:pass@10.0.1.105:554/stream1
+    enabled_modules: ["#05", "#02", "#09"]
     recommended_detector: yolo26m
-    crowd_model: dm_qnrf
-    alert_thresholds:
-      crowd_density_red_per_m2: 3.0
-      ebike_speed_kmh: 15.0
+
+  - id: C06
+    name: 高空商铺街口
+    primary_module: 6
+    viewpoint: high_angle_overhead
+    viewpoint_label: 高空斜俯拍商铺口（俯角 ~40° · 局部放大）
+    mount_height_m: 7.0
+    resolution: 768x432
+    sample_fps: 2
+    video_file: c06_overhead_alley.mp4
+    dataset_source: VisDrone2019-DET-val (seq 0000193)
+    dataset_license: Academic / Research (AISKYEYE Lab)
+    # stream_url: rtsp://user:pass@10.0.1.106:554/stream1
+    enabled_modules: ["#06", "#09"]
+    recommended_detector: clip_vit_b16
+
+  - id: C07
+    name: 高空老街牌坊
+    primary_module: 7
+    viewpoint: high_angle_overhead
+    viewpoint_label: 高空牌坊广场俯拍（俯角 ~40° · 跨点溯源）
+    mount_height_m: 8.0
+    resolution: 768x432
+    sample_fps: 2
+    video_file: c07_overhead_archway.mp4
+    dataset_source: VisDrone2019-DET-val (seq 0000287)
+    dataset_license: Academic / Research (AISKYEYE Lab)
+    # stream_url: rtsp://user:pass@10.0.1.107:554/stream1
+    enabled_modules: ["#07", "#09"]
+    recommended_detector: hsv_clip
+
+  - id: C08
+    name: 高空临街通道
+    primary_module: 8
+    viewpoint: high_angle_overhead
+    viewpoint_label: 高空通道俯拍（俯角 ~42° · 包裹与停留）
+    mount_height_m: 7.5
+    resolution: 768x432
+    sample_fps: 2
+    video_file: c08_overhead_cargo.mp4
+    dataset_source: VisDrone2019-DET-val (seq 0000213)
+    dataset_license: Academic / Research (AISKYEYE Lab)
+    # stream_url: rtsp://user:pass@10.0.1.108:554/stream1
+    enabled_modules: ["#08", "#09"]
+    recommended_detector: clip_vit_b16
+
+  - id: C09
+    name: 高空清澈路口
+    primary_module: 9
+    viewpoint: high_angle_overhead
+    viewpoint_label: 高空正俯拍路口（俯角 ~55° · 全库检索）
+    mount_height_m: 10.0
+    resolution: 768x432
+    sample_fps: 2
+    video_file: c09_overhead_crossroad.mp4
+    dataset_source: VisDrone2019-DET-val (seq 0000330)
+    dataset_license: Academic / Research (AISKYEYE Lab)
+    # stream_url: rtsp://user:pass@10.0.1.109:554/stream1
+    enabled_modules: ["#09", "#02", "#07"]
+    recommended_detector: clip_vit_b16

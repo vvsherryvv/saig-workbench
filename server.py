@@ -55,7 +55,7 @@ def _parse_cameras_yaml():
         elif cur and ":" in s and not s.endswith(":"):
             k, v = s.split(":", 1)
             k, v = k.strip(), v.strip().strip('"').strip("'")
-            if k in ("name", "viewpoint", "viewpoint_label", "mount_height_m", "resolution", "sample_fps", "recommended_detector", "crowd_model", "pose_model", "enabled_modules", "video_file", "stream_url", "dataset_source", "dataset_license"):
+            if k in ("name", "primary_module", "viewpoint", "viewpoint_label", "mount_height_m", "resolution", "sample_fps", "recommended_detector", "crowd_model", "pose_model", "enabled_modules", "video_file", "stream_url", "dataset_source", "dataset_license"):
                 cur[k] = v
     if cur:
         cams.append(cur)
@@ -277,7 +277,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(states.copy())
         if p == "/api/cameras":
             return self.send({"cameras": _parse_cameras_yaml()})
-        m_ext = re.fullmatch(r"/api/cameras/(C0[1-4])/extract", p, re.I)
+        m_ext = re.fullmatch(r"/api/cameras/(C0[1-9])/extract", p, re.I)
         if m_ext:
             qs = parse_qs(urlsplit(self.path).query)
             fps = float(qs.get("fps", ["1"])[0])
@@ -335,7 +335,7 @@ class Handler(BaseHTTPRequestHandler):
                         im = base64.b64decode(j["image"].split(",")[1], validate=True)
                         if (
                             not 1 <= n <= 9
-                            or not 0 <= cam < 4
+                            or not 0 <= cam < 9
                             or not im.startswith(b"\xff\xd8")
                             or len(im) > 5000000
                         ):
@@ -439,7 +439,7 @@ class Handler(BaseHTTPRequestHandler):
         if m:
             target = self.path[m.end() - 1 :]
         elif ref and re.match(
-            r"^/(api/|static/|samples/|sample_data/|search|observe)", self.path
+            r"^/(api/|static/|samples/|sample_data/|camera_frames/|search|observe)", self.path
         ):
             target = self.path
         else:
@@ -468,6 +468,7 @@ class Handler(BaseHTTPRequestHandler):
                     " .quick-hint{display:flex!important}"
                     " .topbar{position:static!important;justify-content:space-between!important;padding:8px 18px!important;gap:10px!important}"
                     " .guide-strip{margin-top:8px!important} .guide-strip:empty{display:none!important} .layout{padding-top:10px!important}"
+                    " .card:has(#scenarioTabs),.card:has(#samples),#scenes,#weatherScenes,#tabs{display:none!important}"
                     + (
                         " header,#top .bar{display:none!important} main{padding-top:10px!important} .steps{margin:0 0 12px!important;padding:8px 14px!important}"
                         if n >= 7

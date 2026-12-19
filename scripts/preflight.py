@@ -33,10 +33,15 @@ REQUIRED_WEIGHTS = [
 ]
 
 REQUIRED_VIDEOS = [
-    ("C01 巴公房子 (CUHK Mall)", "media/cameras/c01_crowd_mall.mp4"),
-    ("C02 黎黄陂路 (Intel 混行)", "media/cameras/c02_mixed_traffic.mp4"),
-    ("C03 江滩步道 (Intel 行人)", "media/cameras/c03_corridor_people.mp4"),
-    ("C04 老街牌坊 (Intel 车流)", "media/cameras/c04_intersection_traffic.mp4"),
+    ("C01 高空天桥商业街 (#01)", "media/cameras/c01_overhead_crowd.mp4"),
+    ("C02 高空十字路口 (#02)", "media/cameras/c02_overhead_traffic.mp4"),
+    ("C03 高空步行广场 (#03)", "media/cameras/c03_overhead_plaza.mp4"),
+    ("C04 高空商业连廊 (#04)", "media/cameras/c04_overhead_corridor.mp4"),
+    ("C05 高空宽阔街口 (#05)", "media/cameras/c05_overhead_gathering.mp4"),
+    ("C06 高空商铺街口 (#06)", "media/cameras/c06_overhead_alley.mp4"),
+    ("C07 高空老街牌坊 (#07)", "media/cameras/c07_overhead_archway.mp4"),
+    ("C08 高空临街通道 (#08)", "media/cameras/c08_overhead_cargo.mp4"),
+    ("C09 高空清澈路口 (#09)", "media/cameras/c09_overhead_crossroad.mp4"),
 ]
 
 

@@ -1,0 +1,290 @@
+[
+  {
+    "file": "C01_01.jpg",
+    "cam": 0,
+    "cam_id": "C01",
+    "cam_name": "高空天桥商业街（大客流）",
+    "time": "14:30",
+    "dataset": "VisDrone2019-DET-val (seq 0000295)"
+  },
+  {
+    "file": "C01_02.jpg",
+    "cam": 0,
+    "cam_id": "C01",
+    "cam_name": "高空天桥商业街（大客流）",
+    "time": "14:32",
+    "dataset": "VisDrone2019-DET-val (seq 0000295)"
+  },
+  {
+    "file": "C01_03.jpg",
+    "cam": 0,
+    "cam_id": "C01",
+    "cam_name": "高空天桥商业街（大客流）",
+    "time": "14:34",
+    "dataset": "VisDrone2019-DET-val (seq 0000295)"
+  },
+  {
+    "file": "C01_04.jpg",
+    "cam": 0,
+    "cam_id": "C01",
+    "cam_name": "高空天桥商业街（大客流）",
+    "time": "14:36",
+    "dataset": "VisDrone2019-DET-val (seq 0000295)"
+  },
+  {
+    "file": "C02_01.jpg",
+    "cam": 1,
+    "cam_id": "C02",
+    "cam_name": "高空十字路口（人车混行）",
+    "time": "14:38",
+    "dataset": "VisDrone2019-DET-val (seq 0000291)"
+  },
+  {
+    "file": "C02_02.jpg",
+    "cam": 1,
+    "cam_id": "C02",
+    "cam_name": "高空十字路口（人车混行）",
+    "time": "14:40",
+    "dataset": "VisDrone2019-DET-val (seq 0000291)"
+  },
+  {
+    "file": "C02_03.jpg",
+    "cam": 1,
+    "cam_id": "C02",
+    "cam_name": "高空十字路口（人车混行）",
+    "time": "14:42",
+    "dataset": "VisDrone2019-DET-val (seq 0000291)"
+  },
+  {
+    "file": "C02_04.jpg",
+    "cam": 1,
+    "cam_id": "C02",
+    "cam_name": "高空十字路口（人车混行）",
+    "time": "14:44",
+    "dataset": "VisDrone2019-DET-val (seq 0000291)"
+  },
+  {
+    "file": "C03_01.jpg",
+    "cam": 2,
+    "cam_id": "C03",
+    "cam_name": "高空步行广场（姿态监测）",
+    "time": "14:46",
+    "dataset": "VisDrone2019-DET-val (seq 0000069)"
+  },
+  {
+    "file": "C03_02.jpg",
+    "cam": 2,
+    "cam_id": "C03",
+    "cam_name": "高空步行广场（姿态监测）",
+    "time": "14:48",
+    "dataset": "VisDrone2019-DET-val (seq 0000069)"
+  },
+  {
+    "file": "C03_03.jpg",
+    "cam": 2,
+    "cam_id": "C03",
+    "cam_name": "高空步行广场（姿态监测）",
+    "time": "14:50",
+    "dataset": "VisDrone2019-DET-val (seq 0000069)"
+  },
+  {
+    "file": "C03_04.jpg",
+    "cam": 2,
+    "cam_id": "C03",
+    "cam_name": "高空步行广场（姿态监测）",
+    "time": "14:52",
+    "dataset": "VisDrone2019-DET-val (seq 0000069)"
+  },
+  {
+    "file": "C04_01.jpg",
+    "cam": 3,
+    "cam_id": "C04",
+    "cam_name": "高空商业连廊（人流互动）",
+    "time": "14:54",
+    "dataset": "CUHK Mall Dataset"
+  },
+  {
+    "file": "C04_02.jpg",
+    "cam": 3,
+    "cam_id": "C04",
+    "cam_name": "高空商业连廊（人流互动）",
+    "time": "14:56",
+    "dataset": "CUHK Mall Dataset"
+  },
+  {
+    "file": "C04_03.jpg",
+    "cam": 3,
+    "cam_id": "C04",
+    "cam_name": "高空商业连廊（人流互动）",
+    "time": "14:58",
+    "dataset": "CUHK Mall Dataset"
+  },
+  {
+    "file": "C04_04.jpg",
+    "cam": 3,
+    "cam_id": "C04",
+    "cam_name": "高空商业连廊（人流互动）",
+    "time": "15:00",
+    "dataset": "CUHK Mall Dataset"
+  },
+  {
+    "file": "C05_01.jpg",
+    "cam": 4,
+    "cam_id": "C05",
+    "cam_name": "高空宽阔街口（人群汇聚）",
+    "time": "15:02",
+    "dataset": "VisDrone2019-DET-val (seq 0000356)"
+  },
+  {
+    "file": "C05_02.jpg",
+    "cam": 4,
+    "cam_id": "C05",
+    "cam_name": "高空宽阔街口（人群汇聚）",
+    "time": "15:04",
+    "dataset": "VisDrone2019-DET-val (seq 0000356)"
+  },
+  {
+    "file": "C05_03.jpg",
+    "cam": 4,
+    "cam_id": "C05",
+    "cam_name": "高空宽阔街口（人群汇聚）",
+    "time": "15:06",
+    "dataset": "VisDrone2019-DET-val (seq 0000356)"
+  },
+  {
+    "file": "C05_04.jpg",
+    "cam": 4,
+    "cam_id": "C05",
+    "cam_name": "高空宽阔街口（人群汇聚）",
+    "time": "15:08",
+    "dataset": "VisDrone2019-DET-val (seq 0000356)"
+  },
+  {
+    "file": "C06_01.jpg",
+    "cam": 5,
+    "cam_id": "C06",
+    "cam_name": "高空商铺街口（手持核查）",
+    "time": "15:10",
+    "dataset": "VisDrone2019-DET-val (seq 0000193)"
+  },
+  {
+    "file": "C06_02.jpg",
+    "cam": 5,
+    "cam_id": "C06",
+    "cam_name": "高空商铺街口（手持核查）",
+    "time": "15:12",
+    "dataset": "VisDrone2019-DET-val (seq 0000193)"
+  },
+  {
+    "file": "C06_03.jpg",
+    "cam": 5,
+    "cam_id": "C06",
+    "cam_name": "高空商铺街口（手持核查）",
+    "time": "15:14",
+    "dataset": "VisDrone2019-DET-val (seq 0000193)"
+  },
+  {
+    "file": "C06_04.jpg",
+    "cam": 5,
+    "cam_id": "C06",
+    "cam_name": "高空商铺街口（手持核查）",
+    "time": "15:16",
+    "dataset": "VisDrone2019-DET-val (seq 0000193)"
+  },
+  {
+    "file": "C07_01.jpg",
+    "cam": 6,
+    "cam_id": "C07",
+    "cam_name": "高空老街牌坊（跨点溯源）",
+    "time": "15:18",
+    "dataset": "VisDrone2019-DET-val (seq 0000287)"
+  },
+  {
+    "file": "C07_02.jpg",
+    "cam": 6,
+    "cam_id": "C07",
+    "cam_name": "高空老街牌坊（跨点溯源）",
+    "time": "15:20",
+    "dataset": "VisDrone2019-DET-val (seq 0000287)"
+  },
+  {
+    "file": "C07_03.jpg",
+    "cam": 6,
+    "cam_id": "C07",
+    "cam_name": "高空老街牌坊（跨点溯源）",
+    "time": "15:22",
+    "dataset": "VisDrone2019-DET-val (seq 0000287)"
+  },
+  {
+    "file": "C07_04.jpg",
+    "cam": 6,
+    "cam_id": "C07",
+    "cam_name": "高空老街牌坊（跨点溯源）",
+    "time": "15:24",
+    "dataset": "VisDrone2019-DET-val (seq 0000287)"
+  },
+  {
+    "file": "C08_01.jpg",
+    "cam": 7,
+    "cam_id": "C08",
+    "cam_name": "高空临街通道（包裹停留）",
+    "time": "15:26",
+    "dataset": "VisDrone2019-DET-val (seq 0000213)"
+  },
+  {
+    "file": "C08_02.jpg",
+    "cam": 7,
+    "cam_id": "C08",
+    "cam_name": "高空临街通道（包裹停留）",
+    "time": "15:28",
+    "dataset": "VisDrone2019-DET-val (seq 0000213)"
+  },
+  {
+    "file": "C08_03.jpg",
+    "cam": 7,
+    "cam_id": "C08",
+    "cam_name": "高空临街通道（包裹停留）",
+    "time": "15:30",
+    "dataset": "VisDrone2019-DET-val (seq 0000213)"
+  },
+  {
+    "file": "C08_04.jpg",
+    "cam": 7,
+    "cam_id": "C08",
+    "cam_name": "高空临街通道（包裹停留）",
+    "time": "15:32",
+    "dataset": "VisDrone2019-DET-val (seq 0000213)"
+  },
+  {
+    "file": "C09_01.jpg",
+    "cam": 8,
+    "cam_id": "C09",
+    "cam_name": "高空清澈路口（语义检索）",
+    "time": "15:34",
+    "dataset": "VisDrone2019-DET-val (seq 0000330)"
+  },
+  {
+    "file": "C09_02.jpg",
+    "cam": 8,
+    "cam_id": "C09",
+    "cam_name": "高空清澈路口（语义检索）",
+    "time": "15:36",
+    "dataset": "VisDrone2019-DET-val (seq 0000330)"
+  },
+  {
+    "file": "C09_03.jpg",
+    "cam": 8,
+    "cam_id": "C09",
+    "cam_name": "高空清澈路口（语义检索）",
+    "time": "15:38",
+    "dataset": "VisDrone2019-DET-val (seq 0000330)"
+  },
+  {
+    "file": "C09_04.jpg",
+    "cam": 8,
+    "cam_id": "C09",
+    "cam_name": "高空清澈路口（语义检索）",
+    "time": "15:40",
+    "dataset": "VisDrone2019-DET-val (seq 0000330)"
+  }
+]
